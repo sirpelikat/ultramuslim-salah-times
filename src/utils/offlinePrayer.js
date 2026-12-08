@@ -1,6 +1,5 @@
 /** Offline astronomical fallback for daily Salah timings. */
-export function calculateOfflinePrayerTimes(lat, lng, method, school) {
-  const now = new Date();
+export function calculateOfflinePrayerTimes(lat, lng, method, school, now = new Date()) {
   const tz = -now.getTimezoneOffset() / 60;
   const rad = Math.PI / 180;
   const deg = 180 / Math.PI;

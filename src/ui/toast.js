@@ -1,5 +1,10 @@
 import { animate } from 'motion';
-import { isNativePlatform, sendNativeTestNotification } from '../services/nativeNotifications.js';
+import {
+  isNativeAndroid,
+  isNativePlatform,
+  sendNativeTestNotification,
+  stopNativeAlarmSound,
+} from '../services/nativeNotifications.js';
 import { playPrayerSound, setOnAudioEnd, stopAudio } from '../utils/audio.js';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
@@ -39,7 +44,10 @@ export function showToast(title, message, durationMs = 7000) {
 }
 
 export function hideToast(velocityY = 0, { stopSound = true } = {}) {
-  if (stopSound) stopAudio();
+  if (stopSound) {
+    stopAudio();
+    stopNativeAlarmSound();
+  }
   if (!isToastOpen) return;
   isToastOpen = false;
   clearTimeout(toastTimeout);
@@ -69,13 +77,21 @@ export function hideToast(velocityY = 0, { stopSound = true } = {}) {
 }
 
 export function triggerPrayerAlert(title, message, { prayerKey = '', phase = 'during' } = {}) {
+  const isAdhan = !state.muted && state.alertSound === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise';
+  if (isNativeAndroid()) {
+    if (!state.muted) {
+      sendNativeTestNotification(title, message, { prayerKey, phase });
+    }
+    showToast(title, message, isAdhan ? 0 : 7000);
+    return;
+  }
+
   playPrayerSound({
     muted: state.muted,
     soundMode: state.alertSound,
     prayerKey,
     phase,
   });
-  const isAdhan = !state.muted && state.alertSound === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise';
   if (isAdhan) {
     setOnAudioEnd(() => hideToast(0, { stopSound: false }));
   }

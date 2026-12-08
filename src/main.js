@@ -2,6 +2,12 @@ import './styles/main.css';
 import { CITY_PRESETS, METHOD_NAMES, PRAYERS_META } from './data/constants.js';
 import { reverseGeocode, searchCity } from './services/locationApi.js';
 import { fetchPrayerTimes } from './services/prayerApi.js';
+import {
+  isNativePlatform,
+  requestNativeNotificationPermission,
+  scheduleNativePrayerNotifications,
+} from './services/nativeNotifications.js';
+import { syncWidgetData } from './services/nativeWidgetSync.js';
 import { state } from './state/store.js';
 import { els, cacheElements } from './ui/elements.js';
 import {
@@ -139,6 +145,8 @@ function updateUI() {
 
 async function loadPrayerTimes() {
   await fetchPrayerTimes();
+  syncWidgetData();
+  scheduleNativePrayerNotifications();
   updateUI();
 }
 
@@ -229,6 +237,7 @@ function init() {
     }
     storage.set('um_alert_before', state.alertBeforeMinutes);
     syncReminderControlsUI();
+    scheduleNativePrayerNotifications();
   });
 
   els.alertBeforeCustomInput.addEventListener('input', (e) => {
@@ -240,6 +249,7 @@ function init() {
     const parts = [`${clamped} min before`];
     if (state.alertDuring) parts.push('at prayer time');
     els.reminderSummaryText.textContent = `Active schedule: ${parts.join(' & ')}.`;
+    scheduleNativePrayerNotifications();
   });
 
   els.alertBeforeCustomInput.addEventListener('blur', () => {
@@ -248,6 +258,7 @@ function init() {
       els.alertBeforeCustomInput.value = '10';
       storage.set('um_alert_before', state.alertBeforeMinutes);
       syncReminderControlsUI();
+      scheduleNativePrayerNotifications();
     }
   });
 
@@ -255,15 +266,32 @@ function init() {
     state.alertDuring = e.target.checked;
     storage.set('um_alert_during', state.alertDuring);
     syncReminderControlsUI();
+    scheduleNativePrayerNotifications();
   });
 
   els.alertSoundSelect.addEventListener('change', (e) => {
     state.alertSound = e.target.value;
     storage.set('um_alert_sound', state.alertSound);
     stopAudio();
+    scheduleNativePrayerNotifications();
   });
 
   els.enableNotifBtn.addEventListener('click', async () => {
+    if (isNativePlatform()) {
+      const perm = await requestNativeNotificationPermission();
+      await updateNotifStatusBadge();
+      if (perm === 'granted') {
+        await scheduleNativePrayerNotifications();
+      }
+      showToast(
+        perm === 'granted' ? 'Phone Alerts Enabled' : 'Permission Needed',
+        perm === 'granted'
+          ? 'Salah notifications are scheduled on your phone even when the app is closed.'
+          : 'Please allow notifications in your phone app settings.'
+      );
+      return;
+    }
+
     if (!('Notification' in window)) {
       showToast('UltraMuslim Alerts', 'Browser notifications are not supported on this device.');
       return;

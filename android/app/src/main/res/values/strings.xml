@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">UltraMuslim</string>
+    <string name="title_activity_main">UltraMuslim</string>
+    <string name="package_name">com.ultramuslim.salahtimes</string>
+    <string name="custom_url_scheme">com.ultramuslim.salahtimes</string>
+    <string name="widget_description">Next Salah countdown and daily prayer times</string>
+</resources>

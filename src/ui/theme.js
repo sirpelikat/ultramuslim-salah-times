@@ -1,3 +1,4 @@
+import { getNativeNotificationPermission, isNativePlatform } from '../services/nativeNotifications.js';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
 
@@ -15,17 +16,23 @@ export function applyMuteIcon() {
   els.soundOffIcon.classList.toggle('hidden', !state.muted);
 }
 
-export function updateNotifStatusBadge() {
+export async function updateNotifStatusBadge() {
   const badge = els.notifStatusBadge;
-  if (!('Notification' in window)) {
-    badge.textContent = 'Unsupported';
-    return;
+  let perm = 'default';
+  if (isNativePlatform()) {
+    perm = await getNativeNotificationPermission();
+  } else {
+    if (!('Notification' in window)) {
+      badge.textContent = 'Unsupported';
+      return;
+    }
+    perm = Notification.permission;
   }
-  const perm = Notification.permission;
   const styles = {
     granted: ['Active', 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'],
     denied: ['Blocked', 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'],
     default: ['Off', 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'],
+    prompt: ['Off', 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'],
   };
   const [label, cls] = styles[perm] || styles.default;
   badge.textContent = label;

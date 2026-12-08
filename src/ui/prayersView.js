@@ -1,4 +1,5 @@
 import { PRAYERS_META } from '../data/constants.js';
+import { scheduleNativePrayerNotifications } from '../services/nativeNotifications.js';
 import { state } from '../state/store.js';
 import { storage } from '../utils/storage.js';
 import { format12Hour, getNextPrayerInfo, getTodayKey } from '../utils/time.js';
@@ -23,6 +24,7 @@ export function togglePrayerBell(key) {
   state.remindersEnabled[key] = !state.remindersEnabled[key];
   storage.setJSON('um_reminders', state.remindersEnabled);
   renderPrayerList();
+  scheduleNativePrayerNotifications();
 }
 
 export function renderPrayerList() {
