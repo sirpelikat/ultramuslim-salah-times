@@ -32,11 +32,11 @@ export function showToast(title, message, durationMs = 7000) {
   }
 
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => hideToast(), durationMs);
+  toastTimeout = setTimeout(() => hideToast(0, { stopSound: false }), durationMs);
 }
 
-export function hideToast(velocityY = 0) {
-  stopAudio();
+export function hideToast(velocityY = 0, { stopSound = true } = {}) {
+  if (stopSound) stopAudio();
   if (!isToastOpen) return;
   isToastOpen = false;
   clearTimeout(toastTimeout);
@@ -118,7 +118,7 @@ export function initToastGestures() {
     } else {
       currentY = 0;
       currentAnim = springTo(card, { y: 0 }, { bounce: 0.15, duration: 0.34, velocity: velocityY });
-      toastTimeout = setTimeout(() => hideToast(), 5000);
+      toastTimeout = setTimeout(() => hideToast(0, { stopSound: false }), 5000);
     }
   };
 

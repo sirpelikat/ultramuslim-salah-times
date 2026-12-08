@@ -1,5 +1,6 @@
 let audioCtx = null;
 let activeNodes = [];
+let activeAudio = null;
 
 function getAudioContext() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -20,8 +21,15 @@ export function unlockAudio() {
   }
 }
 
-/** Immediately stop any currently playing chime or Adhan notes. */
+/** Immediately stop any currently playing chime or Adhan audio. */
 export function stopAudio() {
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {}
+    activeAudio = null;
+  }
   activeNodes.forEach(({ osc, gain }) => {
     try {
       const now = audioCtx ? audioCtx.currentTime : 0;
@@ -95,38 +103,47 @@ export function playChime(muted) {
   }
 }
 
+function playSubuhFallback() {
+  scheduleSequence(
+    [
+      { freq: 261.63, at: 0.0, dur: 0.75, gainScale: 0.9 },
+      { freq: 311.13, at: 0.65, dur: 0.85, gainScale: 1.0 },
+      { freq: 369.99, at: 1.40, dur: 1.15, gainScale: 1.05 },
+      { freq: 392.00, at: 2.45, dur: 1.35, gainScale: 1.0 },
+      { freq: 369.99, at: 4.00, dur: 0.85, gainScale: 0.95 },
+      { freq: 311.13, at: 4.80, dur: 0.90, gainScale: 0.95 },
+      { freq: 261.63, at: 5.65, dur: 1.20, gainScale: 0.9 },
+      { freq: 311.13, at: 7.05, dur: 0.70, gainScale: 1.0 },
+      { freq: 369.99, at: 7.70, dur: 0.75, gainScale: 1.05 },
+      { freq: 415.30, at: 8.40, dur: 1.10, gainScale: 1.0 },
+      { freq: 392.00, at: 9.45, dur: 1.00, gainScale: 0.95 },
+      { freq: 311.13, at: 10.40, dur: 0.85, gainScale: 0.9 },
+      { freq: 261.63, at: 11.20, dur: 1.65, gainScale: 0.85 },
+    ],
+    { type: 'sine', overtone: true, peakGain: 0.18 }
+  );
+}
+
 /**
- * Play a synthesized Adhan melody.
- * Standard prayers use a bright Hijaz-inspired call; Subuh (Fajr) uses a deeper,
- * slower dawn register with a distinct final cadence.
+ * Play the Adhan for prayer time.
+ * Subuh (Fajr) plays the dedicated Subuh Adhan MP3 (with synthesized fallback);
+ * standard prayers play the Hijaz-inspired Adhan melody.
  */
 export function playAdhan({ muted = false, isFajr = false } = {}) {
   if (muted) return;
   try {
     if (isFajr) {
-      // Subuh (Fajr) Adhan: deeper C4 dawn mode, slower contemplative phrasing
-      // + distinct closing cadence ("As-salatu khayrun minan-nawm")
-      scheduleSequence(
-        [
-          // Opening Takbir
-          { freq: 261.63, at: 0.0, dur: 0.75, gainScale: 0.9 },   // C4
-          { freq: 311.13, at: 0.65, dur: 0.85, gainScale: 1.0 },  // Eb4
-          { freq: 369.99, at: 1.40, dur: 1.15, gainScale: 1.05 }, // F#4
-          { freq: 392.00, at: 2.45, dur: 1.35, gainScale: 1.0 },  // G4
-          // Dawn response
-          { freq: 369.99, at: 4.00, dur: 0.85, gainScale: 0.95 }, // F#4
-          { freq: 311.13, at: 4.80, dur: 0.90, gainScale: 0.95 }, // Eb4
-          { freq: 261.63, at: 5.65, dur: 1.20, gainScale: 0.9 },  // C4
-          // Distinct Subuh closing cadence (As-salatu khayrun minan-nawm)
-          { freq: 311.13, at: 7.05, dur: 0.70, gainScale: 1.0 },  // Eb4
-          { freq: 369.99, at: 7.70, dur: 0.75, gainScale: 1.05 }, // F#4
-          { freq: 415.30, at: 8.40, dur: 1.10, gainScale: 1.0 },  // Ab4
-          { freq: 392.00, at: 9.45, dur: 1.00, gainScale: 0.95 }, // G4
-          { freq: 311.13, at: 10.40, dur: 0.85, gainScale: 0.9 }, // Eb4
-          { freq: 261.63, at: 11.20, dur: 1.65, gainScale: 0.85 },// C4 rest
-        ],
-        { type: 'sine', overtone: true, peakGain: 0.18 }
-      );
+      stopAudio();
+      const audio = new Audio('./audio/adhan-subuh.mp3');
+      audio.preload = 'auto';
+      activeAudio = audio;
+      audio.addEventListener('ended', () => {
+        if (activeAudio === audio) activeAudio = null;
+      });
+      audio.play().catch(() => {
+        if (activeAudio === audio) activeAudio = null;
+        playSubuhFallback();
+      });
       return;
     }
 
