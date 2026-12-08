@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#064E3B" />
+  <title>UltraMuslim — Salah Times & Reminder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Amiri', 'serif'],
+          },
+          colors: {
+            ivory: '#FBF9F5',
+            goldWarm: '#D4AF37',
+            goldSoft: '#E5C158',
+            midnight: '#0B132B',
+            midnightCard: '#141E38',
+            midnightBorder: '#243154',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Safe-area utilities for notched phones */
+    .pb-safe {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top);
+    }
+    /* Subtle Islamic geometric dot pattern */
+    .geo-pattern {
+      background-image: radial-gradient(circle at 2px 2px, rgba(212, 175, 55, 0.11) 1px, transparent 0);
+      background-size: 26px 26px;
+    }
+    .dark .geo-pattern {
+      background-image: radial-gradient(circle at 2px 2px, rgba(212, 175, 55, 0.07) 1px, transparent 0);
+    }
+    .compass-needle {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 50% 50%;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.3s ease-out forwards;
+    }
+    /* Prevent tap highlight flash on mobile */
+    button, a, select, input {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-ivory dark:bg-midnight text-slate-800 dark:text-slate-100 font-sans min-h-screen overflow-x-hidden transition-colors duration-300 geo-pattern selection:bg-emerald-200 dark:selection:bg-emerald-800 pb-24 lg:pb-8">
+
+  <!-- Compact Mobile-First Header -->
+  <header class="sticky top-0 z-30 pt-safe backdrop-blur-md bg-ivory/90 dark:bg-midnight/90 border-b border-emerald-900/10 dark:border-midnightBorder">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- UltraMuslim Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-900 dark:from-goldWarm dark:to-amber-600 flex items-center justify-center shadow-sm text-white dark:text-midnight shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-emerald-950 dark:text-ivory leading-tight truncate">UltraMuslim</h1>
+          <p class="text-[10px] sm:text-[11px] text-emerald-700/80 dark:text-goldSoft/80 font-semibold tracking-wider uppercase truncate">Salah &amp; Qibla</p>
+        </div>
+      </div>
+
+      <!-- Right Action Controls (all >= 44x44px touch targets) -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Location Chip -->
+        <button id="openLocationBtn" class="min-h-[44px] flex items-center gap-1.5 px-3 rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/10 dark:border-midnightBorder hover:border-emerald-600/40 dark:hover:border-goldWarm/40 text-xs sm:text-sm font-semibold transition shadow-sm" aria-label="Change Location">
+          <svg class="w-4 h-4 text-emerald-700 dark:text-goldWarm shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2"/>
+          </svg>
+          <span id="headerLocationName" class="max-w-[92px] sm:max-w-[170px] truncate">Gelugor, MY</span>
+        </button>
+
+        <!-- Sound Mute Toggle -->
+        <button id="muteToggleBtn" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/10 dark:border-midnightBorder hover:border-emerald-600/40 dark:hover:border-goldWarm/40 transition shadow-sm" aria-label="Toggle Chime Sound" title="Toggle Chime Sound">
+          <svg id="soundOnIcon" class="w-5 h-5 text-emerald-700 dark:text-goldWarm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundOffIcon" class="w-5 h-5 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/10 dark:border-midnightBorder hover:border-emerald-600/40 dark:hover:border-goldWarm/40 transition shadow-sm" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+          <svg class="w-5 h-5 text-goldWarm hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/>
+            <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <svg class="w-5 h-5 text-emerald-800 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-5">
+
+    <!-- TAB 1 (Mobile) / TOP + LEFT (Desktop): TODAY / SALAH -->
+    <div id="tab-today" class="tab-panel space-y-5 lg:block">
+      <!-- Hero Countdown Card -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 dark:from-midnightCard dark:via-[#172342] dark:to-[#0f172a] text-white p-5 sm:p-7 shadow-xl border border-emerald-700/30 dark:border-goldWarm/20">
+        <div class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-goldWarm/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-24 w-60 h-60 rounded-full bg-emerald-400/10 blur-3xl"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <!-- Left: Live Clock & Dates -->
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 text-emerald-100 border border-white/15">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Aladhan API
+              </span>
+              <span id="methodBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-goldWarm/20 text-amber-200 border border-goldWarm/30">
+                JAKIM Malaysia
+              </span>
+            </div>
+
+            <div class="pt-1">
+              <div id="liveClock" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums">--:--:--</div>
+              <p id="gregorianDate" class="text-sm text-emerald-100/90 dark:text-slate-300 mt-1">Loading date...</p>
+              <p id="hijriDate" class="text-sm font-serif text-goldSoft tracking-wide">Loading Hijri date...</p>
+            </div>
+          </div>
+
+          <!-- Right: Next Prayer Countdown -->
+          <div class="bg-black/20 dark:bg-black/30 backdrop-blur-sm rounded-2xl p-4 sm:p-5 border border-white/10 w-full md:w-[310px]">
+            <div class="flex items-center justify-between text-xs uppercase tracking-wider text-emerald-200/80 dark:text-goldSoft/80 font-semibold">
+              <span>Next Prayer</span>
+              <span id="nextPrayerTimeLabel" class="text-white font-bold">--:--</span>
+            </div>
+            <div class="flex items-baseline justify-between mt-1">
+              <h2 id="nextPrayerName" class="text-2xl sm:text-3xl font-extrabold text-white">--</h2>
+              <div id="countdownTimer" class="text-2xl sm:text-3xl font-bold tabular-nums text-goldSoft">--:--:--</div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mt-3.5">
+              <div class="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
+                <div id="countdownProgress" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-goldWarm transition-all duration-1000" style="width: 0%;"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-emerald-100/75 mt-1.5">
+                <span id="prevPrayerLabel">Previous: --</span>
+                <span id="progressPercentLabel">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Responsive Grid: On desktop shows Prayer List (left 2 cols) + Qibla & Settings (right 1 col). On mobile, tabs control visibility -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+      <!-- Daily Prayer Times & Tracker (Visible in Today tab on mobile, always on desktop) -->
+      <section id="section-prayers" class="lg:col-span-2 bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-emerald-950 dark:text-ivory">Today's Prayer Times</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Check off prayers &amp; toggle bell reminders</p>
+          </div>
+          <!-- Daily Completion Progress Pill -->
+          <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+            <span class="text-xs font-medium text-emerald-800 dark:text-emerald-300">Completed:</span>
+            <span id="trackerSummary" class="text-xs font-extrabold text-emerald-900 dark:text-goldSoft tabular-nums">0 / 5</span>
+          </div>
+        </div>
+
+        <!-- Daily Tracker Mini Progress Bar -->
+        <div class="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-slate-800 mb-4 overflow-hidden">
+          <div id="trackerProgressBar" class="h-full rounded-full bg-emerald-600 dark:bg-goldWarm transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <!-- Prayer Cards Container -->
+        <div id="prayerListContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Right Column on Desktop / Separate Tabs on Mobile -->
+      <aside class="space-y-5">
+
+        <!-- TAB 2 (Mobile): QIBLA COMPASS -->
+        <section id="tab-qibla" class="hidden lg:block bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-emerald-950 dark:text-ivory">Qibla Compass</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Direction to Kaaba, Mecca</p>
+            </div>
+            <div class="text-right">
+              <div id="qiblaDegrees" class="text-xl font-extrabold text-emerald-800 dark:text-goldWarm tabular-nums">--°</div>
+              <div id="qiblaCardinal" class="text-xs font-semibold text-slate-500 dark:text-slate-400">--</div>
+            </div>
+          </div>
+
+          <!-- Rotating SVG Compass -->
+          <div class="flex flex-col items-center py-3">
+            <div class="relative w-52 h-52 sm:w-44 sm:h-44">
+              <svg viewBox="0 0 200 200" class="w-full h-full" aria-label="Qibla Compass">
+                <!-- Outer Dial -->
+                <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="2" class="text-emerald-900/15 dark:text-goldWarm/20"/>
+                <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" class="text-emerald-900/20 dark:text-slate-600"/>
+                <!-- Cardinal Labels -->
+                <text x="100" y="23" text-anchor="middle" class="fill-emerald-800 dark:fill-goldSoft text-[13px] font-bold">N</text>
+                <text x="180" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">E</text>
+                <text x="100" y="186" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">S</text>
+                <text x="20" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">W</text>
+                <!-- Rotating Needle Group -->
+                <g id="qiblaNeedleGroup" class="compass-needle">
+                  <polygon points="100,28 111,100 100,89 89,100" class="fill-emerald-700 dark:fill-goldWarm"/>
+                  <polygon points="100,172 108,100 100,111 92,100" class="fill-slate-300 dark:fill-slate-600"/>
+                  <circle cx="100" cy="33" r="4.5" class="fill-goldWarm dark:fill-white"/>
+                </g>
+                <!-- Center Pin -->
+                <circle cx="100" cy="100" r="7" class="fill-white dark:fill-midnightCard stroke-emerald-700 dark:stroke-goldWarm" stroke-width="3"/>
+              </svg>
+            </div>
+
+            <!-- Live Mobile Compass Button -->
+            <button id="enableCompassBtn" class="mt-4 w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+              <span id="compassBtnLabel">Enable Live Phone Compass</span>
+            </button>
+            <p id="compassStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center">
+              Showing static bearing from North. Tap above on mobile for live heading.
+            </p>
+          </div>
+        </section>
+
+        <!-- TAB 3 (Mobile): SETTINGS & REMINDERS -->
+        <section id="tab-settings" class="hidden lg:block space-y-5">
+
+          <!-- Reminders & Alerts Card -->
+          <div class="bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-emerald-950 dark:text-ivory flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-700 dark:text-goldWarm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6.002 6.002 0 0 0-4-5.659V5a2 2 0 1 0-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/>
+                </svg>
+                Reminders &amp; Alerts
+              </h3>
+              <span id="notifStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Off</span>
+            </div>
+
+            <div>
+              <label for="reminderOffsetSelect" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Notify me</label>
+              <select id="reminderOffsetSelect" class="w-full min-h-[44px] rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm">
+                <option value="0">At prayer time</option>
+                <option value="5">5 minutes before</option>
+                <option value="10">10 minutes before</option>
+                <option value="15">15 minutes before</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button id="enableNotifBtn" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight text-xs font-semibold transition shadow-sm">
+                Enable Alerts
+              </button>
+              <button id="testReminderBtn" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold transition">
+                Test Reminder
+              </button>
+            </div>
+          </div>
+
+          <!-- Calculation Settings Card -->
+          <div class="bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
+            <h3 class="text-base font-bold text-emerald-950 dark:text-ivory">Calculation Settings</h3>
+
+            <div>
+              <label for="calcMethodSelect" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Calculation Method</label>
+              <select id="calcMethodSelect" class="w-full min-h-[44px] rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm">
+                <option value="17">JAKIM (Malaysia)</option>
+                <option value="3">Muslim World League (MWL)</option>
+                <option value="2">ISNA (North America)</option>
+                <option value="4">Umm Al-Qura (Makkah)</option>
+                <option value="5">Egyptian General Authority</option>
+                <option value="1">University of Islamic Sciences, Karachi</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="asrSchoolSelect" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Asr Juristic School (Madhab)</label>
+              <select id="asrSchoolSelect" class="w-full min-h-[44px] rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm">
+                <option value="0">Standard (Shafi'i, Maliki, Hanbali)</option>
+                <option value="1">Hanafi</option>
+              </select>
+            </div>
+
+            <button id="saveSettingsBtn" class="w-full min-h-[44px] py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight font-semibold text-sm transition shadow-sm">
+              Apply &amp; Recalculate
+            </button>
+          </div>
+
+        </section>
+
+      </aside>
+    </div>
+
+    <!-- Subtle Footer -->
+    <footer class="pt-4 pb-2 text-center text-xs text-slate-400 dark:text-slate-500">
+      UltraMuslim — Salah Times &amp; Qibla Companion
+    </footer>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (Hidden on Desktop lg+) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-ivory/95 dark:bg-midnightCard/95 backdrop-blur-md border-t border-emerald-900/10 dark:border-midnightBorder shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+      <button data-tab="today" class="mobile-nav-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-emerald-700 dark:text-goldWarm font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+        </svg>
+        <span class="text-[11px]">Today</span>
+      </button>
+
+      <button data-tab="qibla" class="mobile-nav-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+        </svg>
+        <span class="text-[11px]">Qibla</span>
+      </button>
+
+      <button data-tab="settings" class="mobile-nav-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="text-[11px]">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Location Modal -->
+  <div id="locationModal" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white dark:bg-midnightCard w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-safe shadow-2xl border border-emerald-900/10 dark:border-midnightBorder space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 id="locationModalTitle" class="text-lg font-bold text-emerald-950 dark:text-ivory">Select Location</h3>
+        <button id="closeLocationBtn" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Auto Detect GPS -->
+      <button id="autoDetectBtn" class="w-full min-h-[44px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight font-semibold text-sm transition shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2"/>
+        </svg>
+        Auto-Detect My Location (GPS)
+      </button>
+
+      <!-- Custom City Search -->
+      <form id="citySearchForm" class="flex gap-2">
+        <input id="citySearchInput" type="text" placeholder="Search city (e.g., Tokyo, London)..." class="flex-1 min-h-[44px] rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm" />
+        <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-emerald-900 dark:text-goldSoft font-semibold text-sm transition">
+          Search
+        </button>
+      </form>
+      <p id="searchStatusMsg" class="text-xs text-slate-500 dark:text-slate-400 hidden"></p>
+
+      <!-- Popular Cities -->
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Popular Cities</p>
+        <div id="cityPresetsGrid" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Prayer Alert Toast -->
+  <div id="prayerAlertToast" role="status" aria-live="polite" class="fixed bottom-20 lg:bottom-5 right-3 left-3 sm:left-auto sm:w-96 z-50 hidden">
+    <div class="bg-emerald-900 dark:bg-midnightCard text-white rounded-2xl p-4 shadow-2xl border border-goldWarm/40 flex items-start gap-3 animate-fade-up">
+      <div class="w-10 h-10 rounded-xl bg-goldWarm/20 text-goldSoft flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6.002 6.002 0 0 0-4-5.659V5a2 2 0 1 0-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/>
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h4 id="toastTitle" class="font-bold text-sm text-goldSoft">UltraMuslim Reminder</h4>
+        <p id="toastMessage" class="text-xs text-emerald-100/90 dark:text-slate-300 mt-0.5">It is time for Salah.</p>
+      </div>
+      <button id="dismissToastBtn" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-emerald-200 hover:text-white rounded-lg" aria-label="Dismiss">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * UltraMuslim — Mobile-First Salah Times & Reminder Web Application
+     * Features: Aladhan API + Offline Astronomical Fallback, Live Countdown,
+     * Daily Prayer Tracker, Web Audio Chime, Browser Notifications,
+     * Qibla Compass with Mobile DeviceOrientation support, and LocalStorage persistence.
+     */
+
+    const CITY_PRESETS = [
+      { name: 'Gelugor, Penang', lat: 5.3667, lng: 100.3089, method: 17 },
+      { name: 'Kuala Lumpur, MY', lat: 3.1390, lng: 101.6869, method: 17 },
+      { name: 'Mecca, Saudi Arabia', lat: 21.4225, lng: 39.8262, method: 4 },
+      { name: 'Medina, Saudi Arabia', lat: 24.4672, lng: 39.6111, method: 4 },
+      { name: 'London, UK', lat: 51.5074, lng: -0.1278, method: 3 },
+      { name: 'New York, USA', lat: 40.7128, lng: -74.0060, method: 2 },
+      { name: 'Jakarta, Indonesia', lat: -6.2088, lng: 106.8456, method: 17 },
+      { name: 'Istanbul, Turkey', lat: 41.0082, lng: 28.9784, method: 3 },
+      { name: 'Dubai, UAE', lat: 25.2048, lng: 55.2708, method: 4 },
+      { name: 'Cairo, Egypt', lat: 30.0444, lng: 31.2357, method: 5 },
+    ];
+
+    const METHOD_NAMES = {
+      17: 'JAKIM Malaysia',
+      3: 'Muslim World League',
+      2: 'ISNA',
+      4: 'Umm Al-Qura',
+      5: 'Egyptian',
+      1: 'Karachi',
+    };
+
+    const PRAYERS_META = [
+      { key: 'Fajr', label: 'Fajr', arabic: 'الفجر', obligatory: true },
+      { key: 'Sunrise', label: 'Sunrise', arabic: 'الشروق', obligatory: false },
+      { key: 'Dhuhr', label: 'Dhuhr', arabic: 'الظهر', obligatory: true },
+      { key: 'Asr', label: 'Asr', arabic: 'العصر', obligatory: true },
+      { key: 'Maghrib', label: 'Maghrib', arabic: 'المغرب', obligatory: true },
+      { key: 'Isha', label: 'Isha', arabic: 'العشاء', obligatory: true },
+    ];
+
+    const DEFAULT_REMINDERS = {
+      Fajr: true, Sunrise: false, Dhuhr: true, Asr: true, Maghrib: true, Isha: true,
+    };
+
+    // --- Safe Storage Wrapper ---
+    const storage = {
+      get(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, String(value));
+        } catch {}
+      },
+      getJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      setJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      },
+    };
+
+    // --- State Management ---
+    const state = {
+      location: storage.getJSON('um_location', CITY_PRESETS[0]),
+      method: Number(storage.get('um_method', 17)),
+      school: Number(storage.get('um_school', 0)),
+      reminderOffset: Number(storage.get('um_offset', 0)),
+      muted: storage.get('um_muted') === 'true',
+      darkMode: storage.get('um_theme') === 'dark',
+      remindersEnabled: storage.getJSON('um_reminders', DEFAULT_REMINDERS),
+      timings: null,
+      hijriDate: '',
+      dataSource: 'Aladhan API',
+      triggeredToday: {},
+      qiblaBearing: 291.6,
+      liveCompassActive: false,
+      activeMobileTab: 'today',
+      lastDateKey: '',
+      lastNextPrayerKey: '',
+    };
+
+    // --- Cached DOM Elements ---
+    const els = {};
+    function cacheElements() {
+      const ids = [
+        'headerLocationName', 'openLocationBtn', 'closeLocationBtn', 'locationModal',
+        'autoDetectBtn', 'citySearchForm', 'citySearchInput', 'searchStatusMsg', 'cityPresetsGrid',
+        'muteToggleBtn', 'soundOnIcon', 'soundOffIcon', 'themeToggleBtn',
+        'dataSourceBadge', 'methodBadge', 'liveClock', 'gregorianDate', 'hijriDate',
+        'nextPrayerName', 'nextPrayerTimeLabel', 'countdownTimer', 'countdownProgress',
+        'prevPrayerLabel', 'progressPercentLabel',
+        'trackerSummary', 'trackerProgressBar', 'prayerListContainer',
+        'qiblaDegrees', 'qiblaCardinal', 'qiblaNeedleGroup', 'enableCompassBtn',
+        'compassBtnLabel', 'compassStatusText',
+        'notifStatusBadge', 'reminderOffsetSelect', 'enableNotifBtn', 'testReminderBtn',
+        'calcMethodSelect', 'asrSchoolSelect', 'saveSettingsBtn',
+        'prayerAlertToast', 'toastTitle', 'toastMessage', 'dismissToastBtn',
+        'tab-today', 'section-prayers', 'tab-qibla', 'tab-settings',
+      ];
+      ids.forEach(id => { els[id] = document.getElementById(id); });
+      els.themeMeta = document.querySelector('meta[name="theme-color"]');
+      els.mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+    }
+
+    // --- Helpers ---
+    function getTodayKey(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTrackerData() {
+      const all = storage.getJSON('um_tracker', {});
+      return all[getTodayKey()] || {};
+    }
+
+    function toggleTrackerPrayer(key) {
+      const all = storage.getJSON('um_tracker', {});
+      const today = getTodayKey();
+      if (!all[today]) all[today] = {};
+      all[today][key] = !all[today][key];
+      storage.setJSON('um_tracker', all);
+      renderPrayerList();
+    }
+
+    function togglePrayerBell(key) {
+      state.remindersEnabled[key] = !state.remindersEnabled[key];
+      storage.setJSON('um_reminders', state.remindersEnabled);
+      renderPrayerList();
+    }
+
+    function parseTimeToDate(timeStr, dayOffset = 0) {
+      const [h, m] = timeStr.split(' ')[0].split(':').map(Number);
+      const d = new Date();
+      d.setDate(d.getDate() + dayOffset);
+      d.setHours(h, m, 0, 0);
+      return d;
+    }
+
+    function format12Hour(timeStr) {
+      if (!timeStr) return '--:--';
+      let [h, m] = timeStr.split(' ')[0].split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // --- Synthesized Gentle Web Audio Chime ---
+    let audioCtx = null;
+    function playChime() {
+      if (state.muted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
+        const startTimes = [0, 0.26, 0.52, 0.84, 1.18];
+        const durations = [0.55, 0.55, 0.65, 0.55, 1.3];
+
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + startTimes[i];
+          osc.type = i === notes.length - 1 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.16, start + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durations[i]);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + durations[i] + 0.05);
+        });
+      } catch (err) {
+        console.warn('Web Audio API unavailable:', err);
+      }
+    }
+
+    // --- Offline Astronomical Fallback ---
+    function calculateOfflinePrayerTimes(lat, lng, method, school) {
+      const now = new Date();
+      const tz = -now.getTimezoneOffset() / 60;
+      const rad = Math.PI / 180;
+      const deg = 180 / Math.PI;
+
+      const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+      const a = Math.floor((14 - m) / 12);
+      const y2 = y + 4800 - a, m2 = m + 12 * a - 3;
+      const jd = d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045 - 0.5;
+      const D = jd - 2451545.0;
+
+      const g = (357.529 + 0.98560028 * D) % 360;
+      const q = (280.459 + 0.98564736 * D) % 360;
+      const L = (q + 1.915 * Math.sin(g * rad) + 0.020 * Math.sin(2 * g * rad)) % 360;
+      const e = 23.439 - 0.00000036 * D;
+      const RA = Math.atan2(Math.cos(e * rad) * Math.sin(L * rad), Math.cos(L * rad)) * deg / 15;
+      const decl = Math.asin(Math.sin(e * rad) * Math.sin(L * rad)) * deg;
+      const eqT = (q / 15) - ((RA + 24) % 24);
+      const dhuhr = 12 + tz - lng / 15 - eqT;
+
+      function sunAngleTime(angle, isMorning) {
+        const cosH = (-Math.sin(angle * rad) - Math.sin(lat * rad) * Math.sin(decl * rad)) /
+                     (Math.cos(lat * rad) * Math.cos(decl * rad));
+        if (cosH < -1 || cosH > 1) return dhuhr;
+        const H = Math.acos(cosH) * deg / 15;
+        return isMorning ? dhuhr - H : dhuhr + H;
+      }
+
+      const angles = {
+        17: [20, 18], 3: [18, 17], 2: [15, 15], 4: [18.5, 18], 5: [19.5, 17.5], 1: [18, 18]
+      }[method] || [18, 17];
+
+      const shadowFactor = school === 1 ? 2 : 1;
+      const asrAngle = -Math.atan(1 / (shadowFactor + Math.tan(Math.abs(lat - decl) * rad))) * deg;
+
+      const fmt = (hrs) => {
+        const totalMin = Math.round((((hrs % 24) + 24) % 24) * 60) % 1440;
+        const h = Math.floor(totalMin / 60);
+        const min = totalMin % 60;
+        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+      };
+
+      return {
+        Fajr: fmt(sunAngleTime(angles[0], true)),
+        Sunrise: fmt(sunAngleTime(0.833, true)),
+        Dhuhr: fmt(dhuhr),
+        Asr: fmt(sunAngleTime(asrAngle, false)),
+        Maghrib: fmt(sunAngleTime(0.833, false)),
+        Isha: fmt(sunAngleTime(angles[1], false)),
+      };
+    }
+
+    // --- Fetch Prayer Times ---
+    async function fetchPrayerTimes() {
+      const now = new Date();
+      state.lastDateKey = getTodayKey(now);
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const { lat, lng } = state.location;
+
+      const url = `https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${lat}&longitude=${lng}&method=${state.method}&school=${state.school}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('API error');
+        const json = await res.json();
+        if (json.code !== 200 || !json.data) throw new Error('Invalid data');
+
+        const t = json.data.timings;
+        state.timings = PRAYERS_META.reduce((acc, p) => {
+          acc[p.key] = t[p.key].split(' ')[0];
+          return acc;
+        }, {});
+        const h = json.data.date.hijri;
+        state.hijriDate = `${h.day} ${h.month.en} ${h.year} AH`;
+        state.dataSource = 'Aladhan API';
+      } catch {
+        state.timings = calculateOfflinePrayerTimes(lat, lng, state.method, state.school);
+        try {
+          state.hijriDate = new Intl.DateTimeFormat('en-TN-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+        } catch {
+          state.hijriDate = 'Offline Hijri Calendar';
+        }
+        state.dataSource = 'Offline Calculation';
+      }
+      updateUI();
+    }
+
+    // --- Qibla Direction & Live Mobile DeviceOrientation ---
+    function updateQibla() {
+      const kaabaLat = 21.4225 * Math.PI / 180;
+      const kaabaLng = 39.8262 * Math.PI / 180;
+      const userLat = state.location.lat * Math.PI / 180;
+      const userLng = state.location.lng * Math.PI / 180;
+
+      const dLng = kaabaLng - userLng;
+      const y = Math.sin(dLng);
+      const x = Math.cos(userLat) * Math.tan(kaabaLat) - Math.sin(userLat) * Math.cos(dLng);
+      const bearing = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+      state.qiblaBearing = bearing;
+
+      const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      const cardinal = directions[Math.round(bearing / 22.5) % 16];
+
+      els.qiblaDegrees.textContent = `${bearing.toFixed(1)}°`;
+      els.qiblaCardinal.textContent = cardinal;
+      if (!state.liveCompassActive) {
+        els.qiblaNeedleGroup.style.transform = `rotate(${bearing}deg)`;
+      }
+    }
+
+    function handleDeviceOrientation(event) {
+      let heading = null;
+      if (typeof event.webkitCompassHeading === 'number') {
+        heading = event.webkitCompassHeading;
+      } else if (typeof event.alpha === 'number') {
+        heading = 360 - event.alpha;
+      }
+      if (heading !== null && !isNaN(heading)) {
+        const relativeAngle = (state.qiblaBearing - heading + 360) % 360;
+        els.qiblaNeedleGroup.style.transform = `rotate(${relativeAngle}deg)`;
+        els.compassStatusText.textContent = `Live compass active • Phone heading: ${Math.round(heading)}°`;
+      }
+    }
+
+    async function enableLiveCompass() {
+      if (!window.DeviceOrientationEvent) {
+        els.compassStatusText.textContent = 'Compass sensor not available on this device. Using static bearing.';
+        return;
+      }
+
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== 'granted') {
+            els.compassStatusText.textContent = 'Compass permission denied. Showing static bearing.';
+            return;
+          }
+        }
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        state.liveCompassActive = true;
+        els.compassBtnLabel.textContent = 'Live Compass Active';
+        els.compassStatusText.textContent = 'Hold your phone flat and rotate to align the arrow.';
+      } catch {
+        els.compassStatusText.textContent = 'Unable to access compass sensor. Showing static bearing.';
+      }
+    }
+
+    // --- Live Clock & Countdown ---
+    function getNextPrayerInfo(now = new Date()) {
+      if (!state.timings) return null;
+      const timesToday = PRAYERS_META.map(p => ({ key: p.key, date: parseTimeToDate(state.timings[p.key], 0) }));
+      const nextIdx = timesToday.findIndex(item => item.date > now);
+      let nextPrayer, prevPrayer;
+
+      if (nextIdx === -1) {
+        nextPrayer = { key: 'Fajr', date: parseTimeToDate(state.timings.Fajr, 1) };
+        prevPrayer = timesToday[timesToday.length - 1];
+      } else if (nextIdx === 0) {
+        nextPrayer = timesToday[0];
+        prevPrayer = { key: 'Isha', date: parseTimeToDate(state.timings.Isha, -1) };
+      } else {
+        nextPrayer = timesToday[nextIdx];
+        prevPrayer = timesToday[nextIdx - 1];
+      }
+
+      const totalInterval = nextPrayer.date - prevPrayer.date;
+      const elapsed = now - prevPrayer.date;
+      const progress = totalInterval > 0 ? Math.min(100, Math.max(0, (elapsed / totalInterval) * 100)) : 0;
+      return { nextPrayer, prevPrayer, remainingMs: nextPrayer.date - now, progress };
+    }
+
+    function tickClock() {
+      const now = new Date();
+      const currentDateKey = getTodayKey(now);
+      if (state.lastDateKey && currentDateKey !== state.lastDateKey) {
+        state.triggeredToday = {};
+        fetchPrayerTimes();
+      }
+
+      els.liveClock.textContent = now.toLocaleTimeString([], {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      els.gregorianDate.textContent = now.toLocaleDateString([], {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      const info = getNextPrayerInfo(now);
+      if (info) {
+        if (state.lastNextPrayerKey && state.lastNextPrayerKey !== info.nextPrayer.key) {
+          renderPrayerList();
+        }
+        state.lastNextPrayerKey = info.nextPrayer.key;
+
+        els.nextPrayerName.textContent = info.nextPrayer.key;
+        els.nextPrayerTimeLabel.textContent = format12Hour(state.timings[info.nextPrayer.key]);
+        els.countdownTimer.textContent = formatCountdown(info.remainingMs);
+        els.countdownProgress.style.width = `${info.progress.toFixed(1)}%`;
+        els.prevPrayerLabel.textContent = `Previous: ${info.prevPrayer.key}`;
+        els.progressPercentLabel.textContent = `${Math.round(info.progress)}%`;
+        checkReminders(now);
+      }
+    }
+
+    // --- Reminder Engine ---
+    function checkReminders(now) {
+      if (!state.timings) return;
+      const todayKey = getTodayKey(now);
+      const offsetMs = state.reminderOffset * 60 * 1000;
+
+      PRAYERS_META.forEach(p => {
+        if (!state.remindersEnabled[p.key]) return;
+        const alertId = `${todayKey}_${p.key}_${state.reminderOffset}`;
+        if (state.triggeredToday[alertId]) return;
+
+        const prayerDate = parseTimeToDate(state.timings[p.key], 0);
+        const diff = now.getTime() - (prayerDate.getTime() - offsetMs);
+
+        if (diff >= 0 && diff < 10000) {
+          state.triggeredToday[alertId] = true;
+          const timeLabel = format12Hour(state.timings[p.key]);
+          const msg = state.reminderOffset === 0
+            ? `It is now time for ${p.label} (${timeLabel}).`
+            : `${p.label} is in ${state.reminderOffset} minutes (${timeLabel}).`;
+          triggerPrayerAlert(`UltraMuslim — ${p.label}`, msg);
+        }
+      });
+    }
+
+    function triggerPrayerAlert(title, message) {
+      playChime();
+      showToast(title, message);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body: message });
+        } catch {}
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(title, message) {
+      els.toastTitle.textContent = title;
+      els.toastMessage.textContent = message;
+      els.prayerAlertToast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => els.prayerAlertToast.classList.add('hidden'), 7000);
+    }
+
+    // --- Render Prayer Cards (Touch-Friendly >= 44x44px Targets) ---
+    function renderPrayerList() {
+      if (!state.timings) return;
+
+      const nextInfo = getNextPrayerInfo();
+      const nextKey = nextInfo ? nextInfo.nextPrayer.key : '';
+      state.lastNextPrayerKey = nextKey;
+      const tracker = getTrackerData();
+
+      let completedCount = 0;
+      PRAYERS_META.forEach(p => { if (p.obligatory && tracker[p.key]) completedCount++; });
+      els.trackerSummary.textContent = `${completedCount} / 5`;
+      els.trackerProgressBar.style.width = `${(completedCount / 5) * 100}%`;
+
+      els.prayerListContainer.innerHTML = PRAYERS_META.map(p => {
+        const isNext = p.key === nextKey;
+        const isDone = !!tracker[p.key];
+        const bellOn = !!state.remindersEnabled[p.key];
+
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 sm:p-3.5 rounded-2xl border transition ${
+            isNext
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-500/50 dark:border-goldWarm/50 shadow-sm'
+              : 'bg-ivory/70 dark:bg-midnight/60 border-emerald-900/10 dark:border-midnightBorder'
+          }">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+              ${p.obligatory ? `
+                <button data-action="toggle-prayer" data-key="${p.key}" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl shrink-0" aria-label="Mark ${p.label} completed">
+                  <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center transition ${
+                    isDone
+                      ? 'bg-emerald-700 dark:bg-goldWarm border-emerald-700 dark:border-goldWarm text-white dark:text-midnight'
+                      : 'border-slate-300 dark:border-slate-600'
+                  }">
+                    ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </span>
+                </button>
+              ` : `
+                <div class="min-w-[44px] min-h-[44px] flex items-center justify-center text-amber-500 shrink-0" aria-hidden="true">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+                </div>
+              `}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-base ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-emerald-950 dark:text-ivory'}">${p.label}</span>
+                  <span class="font-serif text-sm text-emerald-700/75 dark:text-goldSoft/75">${p.arabic}</span>
+                  ${isNext ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-700 dark:bg-goldWarm text-white dark:text-midnight">Next</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+              <span class="font-bold text-base tabular-nums ${isNext ? 'text-emerald-800 dark:text-goldSoft' : 'text-slate-700 dark:text-slate-200'}">
+                ${format12Hour(state.timings[p.key])}
+              </span>
+              <button data-action="toggle-bell" data-key="${p.key}" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition ${
+                bellOn
+                  ? 'bg-emerald-100 dark:bg-goldWarm/20 text-emerald-800 dark:text-goldSoft'
+                  : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }" aria-label="Toggle ${p.label} Reminder">
+                <svg class="w-5 h-5" fill="${bellOn ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6.002 6.002 0 0 0-4-5.659V5a2 2 0 1 0-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- Mobile Bottom Tab Switching ---
+    function switchMobileTab(tabName) {
+      state.activeMobileTab = tabName;
+      if (window.innerWidth >= 1024) return;
+
+      els['tab-today'].classList.toggle('hidden', tabName !== 'today');
+      els['section-prayers'].classList.toggle('hidden', tabName !== 'today');
+      els['tab-qibla'].classList.toggle('hidden', tabName !== 'qibla');
+      els['tab-settings'].classList.toggle('hidden', tabName !== 'settings');
+
+      els.mobileNavBtns.forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-emerald-700', active);
+        btn.classList.toggle('dark:text-goldWarm', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncResponsiveVisibility() {
+      if (window.innerWidth >= 1024) {
+        els['tab-today'].classList.remove('hidden');
+        els['section-prayers'].classList.remove('hidden');
+        els['tab-qibla'].classList.remove('hidden');
+        els['tab-settings'].classList.remove('hidden');
+      } else {
+        switchMobileTab(state.activeMobileTab);
+      }
+    }
+
+    function updateUI() {
+      els.headerLocationName.textContent = state.location.name;
+      els.hijriDate.textContent = state.hijriDate;
+      els.methodBadge.textContent = METHOD_NAMES[state.method] || 'Custom';
+      els.dataSourceBadge.innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full ${state.dataSource === 'Aladhan API' ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+        ${state.dataSource}
+      `;
+      updateQibla();
+      renderPrayerList();
+      tickClock();
+    }
+
+    function updateNotifStatusBadge() {
+      const badge = els.notifStatusBadge;
+      if (!('Notification' in window)) {
+        badge.textContent = 'Unsupported';
+        return;
+      }
+      const perm = Notification.permission;
+      const styles = {
+        granted: ['Active', 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'],
+        denied: ['Blocked', 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'],
+        default: ['Off', 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'],
+      };
+      const [label, cls] = styles[perm] || styles.default;
+      badge.textContent = label;
+      badge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${cls}`;
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      if (els.themeMeta) {
+        els.themeMeta.setAttribute('content', state.darkMode ? '#0B132B' : '#064E3B');
+      }
+    }
+
+    function applyMuteIcon() {
+      els.soundOnIcon.classList.toggle('hidden', state.muted);
+      els.soundOffIcon.classList.toggle('hidden', !state.muted);
+    }
+
+    // --- Init ---
+    function init() {
+      cacheElements();
+      applyTheme();
+      applyMuteIcon();
+      updateNotifStatusBadge();
+      syncResponsiveVisibility();
+
+      els.reminderOffsetSelect.value = state.reminderOffset;
+      els.calcMethodSelect.value = state.method;
+      els.asrSchoolSelect.value = state.school;
+
+      // Prayer list event delegation
+      els.prayerListContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const { action, key } = btn.dataset;
+        if (action === 'toggle-prayer') toggleTrackerPrayer(key);
+        else if (action === 'toggle-bell') togglePrayerBell(key);
+      });
+
+      // Mobile bottom nav
+      els.mobileNavBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchMobileTab(btn.dataset.tab));
+      });
+      window.addEventListener('resize', syncResponsiveVisibility);
+
+      // City Presets
+      els.cityPresetsGrid.innerHTML = CITY_PRESETS.map((c, idx) => `
+        <button data-idx="${idx}" class="preset-city-btn min-h-[44px] text-left px-3 py-2 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/10 dark:border-midnightBorder hover:border-emerald-600 dark:hover:border-goldWarm text-xs font-medium transition truncate">
+          ${c.name}
+        </button>
+      `).join('');
+
+      const openLocationModal = () => {
+        els.locationModal.classList.remove('hidden');
+        els.locationModal.classList.add('flex');
+      };
+      const closeLocationModal = () => {
+        els.locationModal.classList.add('hidden');
+        els.locationModal.classList.remove('flex');
+      };
+
+      els.cityPresetsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-city-btn');
+        if (!btn) return;
+        const city = CITY_PRESETS[Number(btn.dataset.idx)];
+        state.location = { name: city.name, lat: city.lat, lng: city.lng };
+        state.method = city.method;
+        storage.setJSON('um_location', state.location);
+        storage.set('um_method', state.method);
+        els.calcMethodSelect.value = state.method;
+        closeLocationModal();
+        fetchPrayerTimes();
+      });
+
+      // Theme & Mute
+      els.themeToggleBtn.addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        storage.set('um_theme', state.darkMode ? 'dark' : 'light');
+        applyTheme();
+      });
+
+      els.muteToggleBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        storage.set('um_muted', state.muted);
+        applyMuteIcon();
+      });
+
+      // Reminders & Settings
+      els.reminderOffsetSelect.addEventListener('change', (e) => {
+        state.reminderOffset = Number(e.target.value);
+        storage.set('um_offset', state.reminderOffset);
+      });
+
+      els.enableNotifBtn.addEventListener('click', async () => {
+        if (!('Notification' in window)) {
+          showToast('UltraMuslim Alerts', 'Browser notifications are not supported on this device.');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        updateNotifStatusBadge();
+        showToast(
+          perm === 'granted' ? 'Alerts Enabled' : 'Permission Needed',
+          perm === 'granted' ? 'You will receive UltraMuslim Salah reminders.' : 'Please allow notifications in your browser settings.'
+        );
+      });
+
+      els.testReminderBtn.addEventListener('click', () => {
+        triggerPrayerAlert('UltraMuslim — Test Reminder', 'This is how your gentle chime and prayer alert will appear.');
+      });
+
+      els.dismissToastBtn.addEventListener('click', () => {
+        els.prayerAlertToast.classList.add('hidden');
+      });
+
+      els.saveSettingsBtn.addEventListener('click', () => {
+        state.method = Number(els.calcMethodSelect.value);
+        state.school = Number(els.asrSchoolSelect.value);
+        storage.set('um_method', state.method);
+        storage.set('um_school', state.school);
+        fetchPrayerTimes();
+        showToast('Settings Saved', 'Prayer times have been recalculated.');
+      });
+
+      // Live Qibla Compass Button
+      els.enableCompassBtn.addEventListener('click', enableLiveCompass);
+
+      // Location Modal
+      els.openLocationBtn.addEventListener('click', openLocationModal);
+      els.closeLocationBtn.addEventListener('click', closeLocationModal);
+      els.locationModal.addEventListener('click', (e) => { if (e.target === els.locationModal) closeLocationModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.locationModal.classList.contains('hidden')) {
+          closeLocationModal();
+        }
+      });
+
+      // GPS Auto-Detect
+      els.autoDetectBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          els.searchStatusMsg.textContent = 'Geolocation is not supported by your browser.';
+          els.searchStatusMsg.classList.remove('hidden');
+          return;
+        }
+        els.searchStatusMsg.textContent = 'Detecting your location...';
+        els.searchStatusMsg.classList.remove('hidden');
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = pos.coords.latitude, lng = pos.coords.longitude;
+            let name = `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+            try {
+              const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+              const d = await r.json();
+              if (d.address) {
+                const city = d.address.suburb || d.address.city || d.address.town || d.address.state || '';
+                const cc = d.address.country_code ? d.address.country_code.toUpperCase() : '';
+                if (city) name = `${city}${cc ? ', ' + cc : ''}`;
+              }
+            } catch {}
+            state.location = { name, lat, lng };
+            storage.setJSON('um_location', state.location);
+            els.searchStatusMsg.classList.add('hidden');
+            closeLocationModal();
+            fetchPrayerTimes();
+          },
+          () => { els.searchStatusMsg.textContent = 'Unable to retrieve GPS location. Please search or pick a city.'; }
+        );
+      });
+
+      // City Search
+      els.citySearchForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const query = els.citySearchInput.value.trim();
+        if (!query) return;
+
+        els.searchStatusMsg.textContent = `Searching for "${query}"...`;
+        els.searchStatusMsg.classList.remove('hidden');
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+          const data = await res.json();
+          if (!data || data.length === 0) {
+            els.searchStatusMsg.textContent = 'City not found. Try a different spelling.';
+            return;
+          }
+          const place = data[0];
+          const shortName = place.display_name.split(',').slice(0, 2).join(', ');
+          state.location = { name: shortName, lat: parseFloat(place.lat), lng: parseFloat(place.lon) };
+          storage.setJSON('um_location', state.location);
+          els.citySearchInput.value = '';
+          els.searchStatusMsg.classList.add('hidden');
+          closeLocationModal();
+          fetchPrayerTimes();
+        } catch {
+          els.searchStatusMsg.textContent = 'Search failed. Check your connection or pick a preset.';
+        }
+      });
+
+      fetchPrayerTimes();
+      setInterval(tickClock, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
