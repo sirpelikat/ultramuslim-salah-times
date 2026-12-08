@@ -20,6 +20,7 @@ import {
   updateNotifStatusBadge,
 } from './ui/theme.js';
 import { hideToast, initToastGestures, showToast, triggerPrayerAlert } from './ui/toast.js';
+import { stopAudio, unlockAudio } from './utils/audio.js';
 import { storage } from './utils/storage.js';
 import { format12Hour, formatCountdown, getNextPrayerInfo, getTodayKey, parseTimeToDate } from './utils/time.js';
 
@@ -62,7 +63,8 @@ function checkReminders(now) {
           const unit = beforeMins === 1 ? 'minute' : 'minutes';
           triggerPrayerAlert(
             `UltraMuslim — ${p.label}`,
-            `${p.label} is in ${beforeMins} ${unit} (${timeLabel}).`
+            `${p.label} is in ${beforeMins} ${unit} (${timeLabel}).`,
+            { prayerKey: p.key, phase: 'before' }
           );
         }
       }
@@ -76,7 +78,8 @@ function checkReminders(now) {
           state.triggeredToday[duringId] = true;
           triggerPrayerAlert(
             `UltraMuslim — ${p.label}`,
-            `It is now time for ${p.label} (${timeLabel}).`
+            `It is now time for ${p.label} (${timeLabel}).`,
+            { prayerKey: p.key, phase: 'during' }
           );
         }
       }
@@ -149,8 +152,18 @@ function init() {
   initToastGestures();
 
   syncReminderControlsUI();
+  els.alertSoundSelect.value = state.alertSound;
   els.calcMethodSelect.value = state.method;
   els.asrSchoolSelect.value = state.school;
+
+  // Unlock Web Audio API on first user interaction for mobile playback
+  const handleFirstGesture = () => {
+    unlockAudio();
+    document.removeEventListener('pointerdown', handleFirstGesture);
+    document.removeEventListener('keydown', handleFirstGesture);
+  };
+  document.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+  document.addEventListener('keydown', handleFirstGesture, { passive: true });
 
   // Prayer list event delegation
   els.prayerListContainer.addEventListener('click', (e) => {
@@ -198,6 +211,7 @@ function init() {
 
   els.muteToggleBtn.addEventListener('click', () => {
     state.muted = !state.muted;
+    if (state.muted) stopAudio();
     storage.set('um_muted', state.muted);
     applyMuteIcon();
   });
@@ -243,6 +257,12 @@ function init() {
     syncReminderControlsUI();
   });
 
+  els.alertSoundSelect.addEventListener('change', (e) => {
+    state.alertSound = e.target.value;
+    storage.set('um_alert_sound', state.alertSound);
+    stopAudio();
+  });
+
   els.enableNotifBtn.addEventListener('click', async () => {
     if (!('Notification' in window)) {
       showToast('UltraMuslim Alerts', 'Browser notifications are not supported on this device.');
@@ -260,8 +280,17 @@ function init() {
 
   els.testReminderBtn.addEventListener('click', () => {
     triggerPrayerAlert(
-      'UltraMuslim — Test Reminder',
-      'This is how your gentle chime and prayer alert will appear.'
+      'UltraMuslim — Dhuhr Adhan',
+      'Previewing standard prayer time alert.',
+      { prayerKey: 'Dhuhr', phase: 'during' }
+    );
+  });
+
+  els.testSubuhBtn.addEventListener('click', () => {
+    triggerPrayerAlert(
+      'UltraMuslim — Subuh (Fajr) Adhan',
+      'Previewing distinct Subuh dawn Adhan alert.',
+      { prayerKey: 'Fajr', phase: 'during' }
     );
   });
 

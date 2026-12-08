@@ -1,33 +1,166 @@
 let audioCtx = null;
+let activeNodes = [];
 
-/** Play a gentle synthesized chime via Web Audio API using a singleton AudioContext. */
+function getAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+/** Unlock Web Audio API on the first user gesture for mobile browsers. */
+export function unlockAudio() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+}
+
+/** Immediately stop any currently playing chime or Adhan notes. */
+export function stopAudio() {
+  activeNodes.forEach(({ osc, gain }) => {
+    try {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      osc.stop(now + 0.07);
+    } catch {}
+  });
+  activeNodes = [];
+}
+
+function scheduleSequence(notes, { type = 'triangle', overtone = true, peakGain = 0.16 } = {}) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  stopAudio();
+
+  const baseTime = ctx.currentTime + 0.02;
+  notes.forEach(({ freq, at, dur, gainScale = 1 }) => {
+    const start = baseTime + at;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+
+    const targetGain = peakGain * gainScale;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(targetGain, start + 0.06);
+    gain.gain.exponentialRampToValueAtTime(targetGain * 0.65, start + dur * 0.55);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.06);
+    activeNodes.push({ osc, gain });
+
+    if (overtone) {
+      const harmonic = ctx.createOscillator();
+      const hGain = ctx.createGain();
+      harmonic.type = 'sine';
+      harmonic.frequency.setValueAtTime(freq * 2, start);
+      hGain.gain.setValueAtTime(0.0001, start);
+      hGain.gain.exponentialRampToValueAtTime(targetGain * 0.22, start + 0.08);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.85);
+      harmonic.connect(hGain);
+      hGain.connect(ctx.destination);
+      harmonic.start(start);
+      harmonic.stop(start + dur + 0.06);
+      activeNodes.push({ osc: harmonic, gain: hGain });
+    }
+  });
+}
+
+/** Play a gentle synthesized chime via Web Audio API. */
 export function playChime(muted) {
   if (muted) return;
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!audioCtx) audioCtx = new AudioCtx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-
-    const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
-    const startTimes = [0, 0.26, 0.52, 0.84, 1.18];
-    const durations = [0.55, 0.55, 0.65, 0.55, 1.3];
-
-    notes.forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      const start = audioCtx.currentTime + startTimes[i];
-      osc.type = i === notes.length - 1 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + durations[i]);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + durations[i] + 0.05);
-    });
+    scheduleSequence(
+      [
+        { freq: 523.25, at: 0, dur: 0.55 },
+        { freq: 659.25, at: 0.26, dur: 0.55 },
+        { freq: 783.99, at: 0.52, dur: 0.65 },
+        { freq: 659.25, at: 0.84, dur: 0.55 },
+        { freq: 1046.5, at: 1.18, dur: 1.3 },
+      ],
+      { type: 'triangle', overtone: false, peakGain: 0.16 }
+    );
   } catch (err) {
     console.warn('Web Audio API unavailable:', err);
   }
+}
+
+/**
+ * Play a synthesized Adhan melody.
+ * Standard prayers use a bright Hijaz-inspired call; Subuh (Fajr) uses a deeper,
+ * slower dawn register with a distinct final cadence.
+ */
+export function playAdhan({ muted = false, isFajr = false } = {}) {
+  if (muted) return;
+  try {
+    if (isFajr) {
+      // Subuh (Fajr) Adhan: deeper C4 dawn mode, slower contemplative phrasing
+      // + distinct closing cadence ("As-salatu khayrun minan-nawm")
+      scheduleSequence(
+        [
+          // Opening Takbir
+          { freq: 261.63, at: 0.0, dur: 0.75, gainScale: 0.9 },   // C4
+          { freq: 311.13, at: 0.65, dur: 0.85, gainScale: 1.0 },  // Eb4
+          { freq: 369.99, at: 1.40, dur: 1.15, gainScale: 1.05 }, // F#4
+          { freq: 392.00, at: 2.45, dur: 1.35, gainScale: 1.0 },  // G4
+          // Dawn response
+          { freq: 369.99, at: 4.00, dur: 0.85, gainScale: 0.95 }, // F#4
+          { freq: 311.13, at: 4.80, dur: 0.90, gainScale: 0.95 }, // Eb4
+          { freq: 261.63, at: 5.65, dur: 1.20, gainScale: 0.9 },  // C4
+          // Distinct Subuh closing cadence (As-salatu khayrun minan-nawm)
+          { freq: 311.13, at: 7.05, dur: 0.70, gainScale: 1.0 },  // Eb4
+          { freq: 369.99, at: 7.70, dur: 0.75, gainScale: 1.05 }, // F#4
+          { freq: 415.30, at: 8.40, dur: 1.10, gainScale: 1.0 },  // Ab4
+          { freq: 392.00, at: 9.45, dur: 1.00, gainScale: 0.95 }, // G4
+          { freq: 311.13, at: 10.40, dur: 0.85, gainScale: 0.9 }, // Eb4
+          { freq: 261.63, at: 11.20, dur: 1.65, gainScale: 0.85 },// C4 rest
+        ],
+        { type: 'sine', overtone: true, peakGain: 0.18 }
+      );
+      return;
+    }
+
+    // Standard Adhan (Dhuhr, Asr, Maghrib, Isha): Hijaz D4 bright call
+    scheduleSequence(
+      [
+        // Opening Takbir
+        { freq: 293.66, at: 0.0, dur: 0.60, gainScale: 0.9 },   // D4
+        { freq: 369.99, at: 0.52, dur: 0.75, gainScale: 1.0 },  // F#4
+        { freq: 392.00, at: 1.20, dur: 0.85, gainScale: 1.05 }, // G4
+        { freq: 440.00, at: 1.95, dur: 1.20, gainScale: 1.1 },  // A4
+        // Second phrase
+        { freq: 466.16, at: 3.30, dur: 0.80, gainScale: 1.05 }, // Bb4
+        { freq: 440.00, at: 4.05, dur: 0.75, gainScale: 1.0 },  // A4
+        { freq: 392.00, at: 4.75, dur: 0.80, gainScale: 0.95 }, // G4
+        { freq: 369.99, at: 5.50, dur: 0.95, gainScale: 0.95 }, // F#4
+        // Closing resolution
+        { freq: 392.00, at: 6.60, dur: 0.65, gainScale: 0.95 }, // G4
+        { freq: 369.99, at: 7.20, dur: 0.75, gainScale: 0.9 },  // F#4
+        { freq: 293.66, at: 7.90, dur: 1.45, gainScale: 0.85 }, // D4
+      ],
+      { type: 'triangle', overtone: true, peakGain: 0.16 }
+    );
+  } catch (err) {
+    console.warn('Web Audio API unavailable:', err);
+  }
+}
+
+/** Play the appropriate alert sound for a prayer notification. */
+export function playPrayerSound({ muted = false, soundMode = 'adhan', prayerKey = '', phase = 'during' } = {}) {
+  if (muted) return;
+  if (soundMode === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise') {
+    playAdhan({ muted, isFajr: prayerKey === 'Fajr' });
+    return;
+  }
+  playChime(muted);
 }

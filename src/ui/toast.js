@@ -1,5 +1,5 @@
 import { animate } from 'motion';
-import { playChime } from '../utils/audio.js';
+import { playPrayerSound, stopAudio } from '../utils/audio.js';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
 import { computeVelocity, prefersReducedMotion, project, springTo } from './motion.js';
@@ -9,7 +9,7 @@ let currentAnim = null;
 let isToastOpen = false;
 let currentY = 0;
 
-export function showToast(title, message) {
+export function showToast(title, message, durationMs = 7000) {
   els.toastTitle.textContent = title;
   els.toastMessage.textContent = message;
   els.prayerAlertToast.classList.remove('hidden');
@@ -32,10 +32,11 @@ export function showToast(title, message) {
   }
 
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => hideToast(), 7000);
+  toastTimeout = setTimeout(() => hideToast(), durationMs);
 }
 
 export function hideToast(velocityY = 0) {
+  stopAudio();
   if (!isToastOpen) return;
   isToastOpen = false;
   clearTimeout(toastTimeout);
@@ -64,9 +65,15 @@ export function hideToast(velocityY = 0) {
   });
 }
 
-export function triggerPrayerAlert(title, message) {
-  playChime(state.muted);
-  showToast(title, message);
+export function triggerPrayerAlert(title, message, { prayerKey = '', phase = 'during' } = {}) {
+  playPrayerSound({
+    muted: state.muted,
+    soundMode: state.alertSound,
+    prayerKey,
+    phase,
+  });
+  const isAdhan = state.alertSound === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise';
+  showToast(title, message, isAdhan ? 13500 : 7000);
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
       new Notification(title, { body: message });

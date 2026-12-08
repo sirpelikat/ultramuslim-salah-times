@@ -13,7 +13,7 @@ export function cacheElements() {
     'qiblaDegrees', 'qiblaCardinal', 'qiblaNeedleGroup', 'enableCompassBtn',
     'compassBtnLabel', 'compassStatusText',
     'notifStatusBadge', 'alertBeforeSelect', 'customBeforeContainer', 'alertBeforeCustomInput',
-    'alertDuringCheckbox', 'reminderSummaryText', 'enableNotifBtn', 'testReminderBtn',
+    'alertDuringCheckbox', 'reminderSummaryText', 'alertSoundSelect', 'enableNotifBtn', 'testReminderBtn', 'testSubuhBtn',
     'calcMethodSelect', 'asrSchoolSelect', 'saveSettingsBtn',
     'installAppCard', 'installAppHint', 'installAppBtn',
     'prayerAlertToast', 'toastCard', 'toastTitle', 'toastMessage', 'dismissToastBtn',

@@ -11,6 +11,7 @@ export const state = {
   school: Number(storage.get('um_school', 0)),
   alertBeforeMinutes: storedBefore !== null ? Math.max(0, Number(storedBefore) || 0) : (legacyOffset > 0 ? legacyOffset : 0),
   alertDuring: storedDuring !== null ? storedDuring === 'true' : (storedBefore !== null ? true : legacyOffset === 0),
+  alertSound: storage.get('um_alert_sound', 'adhan'),
   muted: storage.get('um_muted') === 'true',
   darkMode: storage.get('um_theme') === 'dark',
   remindersEnabled: storage.getJSON('um_reminders', DEFAULT_REMINDERS),
