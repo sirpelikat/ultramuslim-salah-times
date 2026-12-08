@@ -1,0 +1,24 @@
+export const els = {};
+
+export function cacheElements() {
+  const ids = [
+    'headerLocationName', 'openLocationBtn', 'closeLocationBtn', 'locationModal',
+    'locationSheet', 'locationBackdrop', 'sheetDragHandle',
+    'autoDetectBtn', 'citySearchForm', 'citySearchInput', 'searchStatusMsg', 'cityPresetsGrid',
+    'muteToggleBtn', 'soundOnIcon', 'soundOffIcon', 'themeToggleBtn',
+    'dataSourceBadge', 'methodBadge', 'liveClock', 'gregorianDate', 'hijriDate',
+    'nextPrayerName', 'nextPrayerTimeLabel', 'countdownTimer', 'countdownProgress',
+    'prevPrayerLabel', 'progressPercentLabel',
+    'trackerSummary', 'trackerProgressBar', 'prayerListContainer',
+    'qiblaDegrees', 'qiblaCardinal', 'qiblaNeedleGroup', 'enableCompassBtn',
+    'compassBtnLabel', 'compassStatusText',
+    'notifStatusBadge', 'reminderOffsetSelect', 'enableNotifBtn', 'testReminderBtn',
+    'calcMethodSelect', 'asrSchoolSelect', 'saveSettingsBtn',
+    'prayerAlertToast', 'toastCard', 'toastTitle', 'toastMessage', 'dismissToastBtn',
+    'mobileNavIndicator',
+    'tab-today', 'section-prayers', 'tab-qibla', 'tab-settings',
+  ];
+  ids.forEach(id => { els[id] = document.getElementById(id); });
+  els.themeMeta = document.querySelector('meta[name="theme-color"]');
+  els.mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+}

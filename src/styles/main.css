@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Amiri', serif;
+
+  --color-ivory: #FBF9F5;
+  --color-goldWarm: #D4AF37;
+  --color-goldSoft: #E5C158;
+  --color-midnight: #0B132B;
+  --color-midnightCard: #141E38;
+  --color-midnightBorder: #243154;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Safe-area utilities for notched phones */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Subtle Islamic geometric dot pattern */
+.geo-pattern {
+  background-image: radial-gradient(circle at 2px 2px, rgba(212, 175, 55, 0.11) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+.dark .geo-pattern {
+  background-image: radial-gradient(circle at 2px 2px, rgba(212, 175, 55, 0.07) 1px, transparent 0);
+}
+
+/* Apple-style translucent chrome materials */
+.chrome-header {
+  background: rgba(251, 249, 245, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(6, 78, 59, 0.08);
+}
+.dark .chrome-header {
+  background: rgba(11, 19, 43, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chrome-bottom-nav {
+  background: rgba(251, 249, 245, 0.78);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 -8px 28px rgba(6, 78, 59, 0.07);
+}
+.dark .chrome-bottom-nav {
+  background: rgba(20, 30, 56, 0.78);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Optical typography tuning */
+.type-display {
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-optical-sizing: auto;
+}
+.type-heading {
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* Instant pointer-down press feedback (kills latency) */
+.pressable {
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+  touch-action: manipulation;
+}
+.pressable:active {
+  transform: scale(0.96);
+}
+
+.check-box {
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+.pressable:active .check-box {
+  transform: scale(0.9);
+}
+
+.prayer-row {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* Sliding mobile tab indicator */
+.nav-indicator {
+  transition: transform 220ms var(--ease-out);
+  will-change: transform;
+}
+
+/* Prevent tap highlight flash on mobile */
+button, a, select, input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Gate hover transforms to fine pointers only (avoid sticky hover on touch) */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-1px);
+  }
+  .hover-surface:hover {
+    background-color: rgba(15, 23, 42, 0.05);
+  }
+  .dark .hover-surface:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Accessibility: Reduced Transparency */
+@media (prefers-reduced-transparency: reduce) {
+  .chrome-header,
+  .chrome-bottom-nav {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--color-ivory);
+  }
+  .dark .chrome-header,
+  .dark .chrome-bottom-nav {
+    background: var(--color-midnightCard);
+  }
+}
+
+/* Accessibility: More Contrast */
+@media (prefers-contrast: more) {
+  .chrome-header,
+  .chrome-bottom-nav {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--color-ivory);
+    border-color: #064E3B;
+  }
+  .dark .chrome-header,
+  .dark .chrome-bottom-nav {
+    background: var(--color-midnight);
+    border-color: var(--color-goldWarm);
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .pressable:active,
+  .check-box,
+  .nav-indicator,
+  .hover-lift {
+    transition: opacity 150ms ease, background-color 150ms ease !important;
+    transform: none !important;
+  }
+}

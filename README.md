@@ -1,17 +1,46 @@
 # UltraMuslim — Salah Times & Qibla Companion
 
-A mobile-first single-page web application for daily prayer times, live countdowns, Qibla direction, and gentle Salah reminders.
+A mobile-first web application for daily prayer times, live countdowns, Qibla direction, and gentle Salah reminders.
 
-## Features
+## Project Structure
 
-- **Prayer Times**: Fetches daily timings from the Aladhan API with an offline astronomical fallback.
-- **Live Countdown & Progress**: Real-time clock, Hijri & Gregorian dates, and progress bar toward the next prayer.
-- **Daily Prayer Tracker**: Check off obligatory prayers with `localStorage` persistence.
-- **Reminders & Alerts**: Configurable pre-prayer offset, per-prayer bell toggles, synthesized Web Audio API chime, and browser notifications.
-- **Qibla Compass**: Great-circle bearing calculation with optional live mobile `DeviceOrientation` support.
-- **Location & Calculation Settings**: GPS auto-detect, OpenStreetMap Nominatim city search, preset cities, calculation methods (JAKIM, MWL, ISNA, Umm Al-Qura, Egyptian, Karachi), and Asr school (Standard / Hanafi).
-- **Dark Mode**: Ivory & Emerald light theme and Midnight & Gold dark theme.
+```
+├── index.html
+├── package.json
+├── vite.config.js
+└── src/
+    ├── main.js                 # Bootstrap, clock loop, event wiring
+    ├── data/constants.js       # City presets, calculation methods, prayer metadata
+    ├── state/store.js          # Centralized application state
+    ├── services/
+    │   ├── prayerApi.js        # Aladhan API client + offline fallback
+    │   └── locationApi.js      # Nominatim city search & GPS reverse geocoding
+    ├── utils/
+    │   ├── audio.js            # Singleton Web Audio API chime
+    │   ├── offlinePrayer.js    # Astronomical prayer time calculator
+    │   ├── storage.js          # Safe localStorage wrapper
+    │   └── time.js             # Formatting, countdowns, next-prayer calculation
+    ├── ui/
+    │   ├── elements.js         # Cached DOM references
+    │   ├── locationModal.js    # Spring modal & 1:1 draggable mobile sheet
+    │   ├── motion.js           # Spring helpers, momentum projection, rubber-banding
+    │   ├── prayersView.js      # Prayer cards, tracker, staggered entrance
+    │   ├── qiblaView.js        # Qibla bearing & spring compass needle
+    │   ├── theme.js            # Theme, mute, notification badge, mobile tab indicator
+    │   └── toast.js            # Interruptible swipe-to-dismiss alert toast
+    └── styles/main.css         # Tailwind v4, translucent materials, optical type, a11y
+```
 
-## Usage
+## Development
 
-Open `index.html` in any modern browser.
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```

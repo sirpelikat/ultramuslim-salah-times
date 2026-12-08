@@ -1,0 +1,120 @@
+import { animate } from 'motion';
+import { playChime } from '../utils/audio.js';
+import { state } from '../state/store.js';
+import { els } from './elements.js';
+import { computeVelocity, prefersReducedMotion, project, springTo } from './motion.js';
+
+let toastTimeout = null;
+let currentAnim = null;
+let isToastOpen = false;
+let currentY = 0;
+
+export function showToast(title, message) {
+  els.toastTitle.textContent = title;
+  els.toastMessage.textContent = message;
+  els.prayerAlertToast.classList.remove('hidden');
+
+  if (currentAnim) currentAnim.stop();
+  isToastOpen = true;
+  currentY = 0;
+
+  if (prefersReducedMotion()) {
+    els.toastCard.style.transform = 'none';
+    currentAnim = animate(els.toastCard, { opacity: [0, 1] }, { duration: 0.16, ease: 'easeOut' });
+  } else {
+    els.toastCard.style.opacity = '0';
+    els.toastCard.style.transform = 'translateY(24px) scale(0.96)';
+    currentAnim = springTo(
+      els.toastCard,
+      { opacity: 1, y: 0, scale: 1 },
+      { bounce: 0.12, duration: 0.42 }
+    );
+  }
+
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => hideToast(), 7000);
+}
+
+export function hideToast(velocityY = 0) {
+  if (!isToastOpen) return;
+  isToastOpen = false;
+  clearTimeout(toastTimeout);
+  if (currentAnim) currentAnim.stop();
+
+  if (prefersReducedMotion()) {
+    currentAnim = animate(els.toastCard, { opacity: 0 }, { duration: 0.14, ease: 'easeOut' });
+    currentAnim.finished.then(() => {
+      if (!isToastOpen) els.prayerAlertToast.classList.add('hidden');
+    });
+    return;
+  }
+
+  // Symmetric exit through the bottom, inheriting any drag release velocity
+  currentAnim = animate(
+    els.toastCard,
+    { opacity: 0, y: 80, scale: 0.96 },
+    { type: 'spring', bounce: 0, duration: 0.3, velocity: velocityY }
+  );
+  currentAnim.finished.then(() => {
+    if (!isToastOpen) {
+      els.prayerAlertToast.classList.add('hidden');
+      els.toastCard.style.transform = '';
+      els.toastCard.style.opacity = '';
+    }
+  });
+}
+
+export function triggerPrayerAlert(title, message) {
+  playChime(state.muted);
+  showToast(title, message);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(title, { body: message });
+    } catch {}
+  }
+}
+
+/** Attach 1:1 pointer drag-to-dismiss on the toast card. */
+export function initToastGestures() {
+  const card = els.toastCard;
+  let dragging = false;
+  let startY = 0;
+  let samples = [];
+
+  card.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    if (currentAnim) currentAnim.stop();
+    clearTimeout(toastTimeout);
+    card.setPointerCapture(e.pointerId);
+    startY = e.clientY - currentY;
+    samples = [{ v: currentY, t: performance.now() }];
+  });
+
+  card.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rawY = e.clientY - startY;
+    // Resist upward drag, track 1:1 downward
+    currentY = rawY < 0 ? rawY * 0.25 : rawY;
+    card.style.transform = `translateY(${currentY}px)`;
+    samples.push({ v: currentY, t: performance.now() });
+    if (samples.length > 6) samples.shift();
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    const velocityY = computeVelocity(samples);
+    const projectedY = currentY + project(velocityY, 0.99);
+    if (projectedY > 42 || currentY > 36) {
+      hideToast(velocityY);
+    } else {
+      currentY = 0;
+      currentAnim = springTo(card, { y: 0 }, { bounce: 0.15, duration: 0.34, velocity: velocityY });
+      toastTimeout = setTimeout(() => hideToast(), 5000);
+    }
+  };
+
+  card.addEventListener('pointerup', endDrag);
+  card.addEventListener('pointercancel', endDrag);
+}
