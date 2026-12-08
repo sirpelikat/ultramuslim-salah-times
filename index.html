@@ -152,10 +152,10 @@
 
         <!-- TAB 2 (Mobile): QIBLA COMPASS -->
         <section id="tab-qibla" class="hidden lg:block bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between mb-3">
             <div>
               <h3 class="type-heading text-base sm:text-lg font-bold text-emerald-950 dark:text-ivory">Qibla Compass</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Direction to Kaaba, Mecca</p>
+              <p id="qiblaDistance" class="text-xs text-slate-500 dark:text-slate-400">Direction to Kaaba, Mecca</p>
             </div>
             <div class="text-right">
               <div id="qiblaDegrees" class="text-xl font-extrabold text-emerald-800 dark:text-goldWarm tabular-nums">--°</div>
@@ -163,31 +163,64 @@
             </div>
           </div>
 
-          <div class="flex flex-col items-center py-3">
-            <div class="relative w-52 h-52 sm:w-44 sm:h-44">
+          <div class="flex flex-col items-center py-2">
+            <div id="qiblaAlignedBadge" class="hidden mb-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-goldWarm/20 text-emerald-800 dark:text-goldSoft text-[11px] font-bold tracking-wide">
+              Facing Qibla
+            </div>
+
+            <div class="relative w-56 h-56 sm:w-48 sm:h-48">
               <svg viewBox="0 0 200 200" class="w-full h-full" aria-label="Qibla Compass">
-                <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="2" class="text-emerald-900/15 dark:text-goldWarm/20"/>
-                <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" class="text-emerald-900/20 dark:text-slate-600"/>
-                <text x="100" y="23" text-anchor="middle" class="fill-emerald-800 dark:fill-goldSoft text-[13px] font-bold">N</text>
-                <text x="180" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">E</text>
-                <text x="100" y="186" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">S</text>
-                <text x="20" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">W</text>
-                <g id="qiblaNeedleGroup" style="transform-origin: 100px 100px;">
-                  <polygon points="100,28 111,100 100,89 89,100" class="fill-emerald-700 dark:fill-goldWarm"/>
-                  <polygon points="100,172 108,100 100,111 92,100" class="fill-slate-300 dark:fill-slate-600"/>
-                  <circle cx="100" cy="33" r="4.5" class="fill-goldWarm dark:fill-white"/>
+                <!-- Phone top-edge alignment pointer -->
+                <polygon points="100,2 105,11 95,11" class="fill-emerald-700 dark:fill-goldWarm opacity-80"/>
+
+                <!-- Outer ring (highlights when aligned with Qibla) -->
+                <circle id="qiblaOuterRing" cx="100" cy="100" r="90" fill="none" stroke="currentColor" stroke-width="2.5" class="text-emerald-900/15 dark:text-goldWarm/25 transition-colors duration-300"/>
+                <circle cx="100" cy="100" r="74" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" class="text-emerald-900/15 dark:text-slate-600"/>
+
+                <!-- Rotating compass dial (N/E/S/W + degree ticks) -->
+                <g id="qiblaDialGroup" style="transform-origin: 100px 100px;">
+                  <g class="stroke-emerald-900/20 dark:stroke-slate-600" stroke-width="1.5">
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(30 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(60 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(120 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(150 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(210 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(240 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(300 100 100)"/>
+                    <line x1="100" y1="12" x2="100" y2="18" transform="rotate(330 100 100)"/>
+                  </g>
+                  <text x="100" y="25" text-anchor="middle" class="fill-emerald-800 dark:fill-goldSoft text-[13px] font-extrabold">N</text>
+                  <text x="179" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">E</text>
+                  <text x="100" y="184" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">S</text>
+                  <text x="21" y="104" text-anchor="middle" class="fill-slate-400 text-[11px] font-semibold">W</text>
                 </g>
-                <circle cx="100" cy="100" r="7" class="fill-white dark:fill-midnightCard stroke-emerald-700 dark:stroke-goldWarm" stroke-width="3"/>
+
+                <!-- Qibla Needle -->
+                <g id="qiblaNeedleGroup" style="transform-origin: 100px 100px;">
+                  <polygon points="100,32 110,100 100,89 90,100" class="fill-emerald-700 dark:fill-goldWarm"/>
+                  <polygon points="100,168 107,100 100,111 93,100" class="fill-slate-300 dark:fill-slate-600"/>
+                  <!-- Kaaba marker at needle tip -->
+                  <rect x="94.5" y="24" width="11" height="11" rx="2" class="fill-emerald-950 dark:fill-white stroke-goldWarm dark:stroke-goldWarm" stroke-width="1.5"/>
+                </g>
+                <circle cx="100" cy="100" r="6.5" class="fill-white dark:fill-midnightCard stroke-emerald-700 dark:stroke-goldWarm" stroke-width="3"/>
               </svg>
             </div>
 
-            <button id="enableCompassBtn" class="pressable hover-lift mt-4 w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10"/>
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-              </svg>
-              <span id="compassBtnLabel">Enable Live Phone Compass</span>
-            </button>
+            <div class="mt-4 w-full flex items-center gap-2">
+              <button id="enableCompassBtn" class="pressable hover-lift flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+                <span id="compassBtnLabel">Enable Live Compass</span>
+              </button>
+              <button id="refreshCompassBtn" class="pressable hover-lift min-w-[44px] min-h-[44px] px-3 rounded-xl bg-ivory hover:bg-emerald-50 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-800 dark:text-goldSoft border border-emerald-900/15 dark:border-midnightBorder flex items-center justify-center" aria-label="Refresh Qibla Compass" title="Refresh &amp; Recalibrate Compass">
+                <svg id="refreshCompassIcon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M23 4v6h-6M1 20v-6h6"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+              </button>
+            </div>
             <p id="compassStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center">
               Showing static bearing from North. Tap above on mobile for live heading.
             </p>

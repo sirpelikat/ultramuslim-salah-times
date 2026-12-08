@@ -11,7 +11,7 @@ import {
   openLocationModal,
 } from './ui/locationModal.js';
 import { renderPrayerList, togglePrayerBell, toggleTrackerPrayer } from './ui/prayersView.js';
-import { enableLiveCompass, updateQibla } from './ui/qiblaView.js';
+import { enableLiveCompass, refreshCompass, updateQibla } from './ui/qiblaView.js';
 import {
   applyMuteIcon,
   applyTheme,
@@ -307,6 +307,7 @@ function init() {
 
   // Live Qibla Compass Button
   els.enableCompassBtn.addEventListener('click', enableLiveCompass);
+  els.refreshCompassBtn.addEventListener('click', refreshCompass);
 
   // Location Modal
   els.openLocationBtn.addEventListener('click', openLocationModal);
