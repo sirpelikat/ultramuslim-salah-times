@@ -23,27 +23,63 @@ import { hideToast, initToastGestures, showToast, triggerPrayerAlert } from './u
 import { storage } from './utils/storage.js';
 import { format12Hour, formatCountdown, getNextPrayerInfo, getTodayKey, parseTimeToDate } from './utils/time.js';
 
+const BEFORE_PRESETS = [0, 5, 10, 15, 20, 30];
+
+function syncReminderControlsUI() {
+  const before = state.alertBeforeMinutes;
+  const isPreset = BEFORE_PRESETS.includes(before);
+  els.alertBeforeSelect.value = isPreset ? String(before) : 'custom';
+  els.customBeforeContainer.classList.toggle('hidden', isPreset);
+  if (!isPreset || els.alertBeforeCustomInput.value === '') {
+    els.alertBeforeCustomInput.value = before > 0 ? String(before) : '';
+  }
+  els.alertDuringCheckbox.checked = state.alertDuring;
+
+  const parts = [];
+  if (before > 0) parts.push(`${before} min before`);
+  if (state.alertDuring) parts.push('at prayer time');
+  els.reminderSummaryText.textContent = parts.length
+    ? `Active schedule: ${parts.join(' & ')}.`
+    : 'No alert timing selected — turn on Before or During above.';
+}
+
 function checkReminders(now) {
   if (!state.timings) return;
   const todayKey = getTodayKey(now);
-  const offsetMs = state.reminderOffset * 60 * 1000;
 
   PRAYERS_META.forEach(p => {
     if (!state.remindersEnabled[p.key]) return;
-    const alertId = `${todayKey}_${p.key}_${state.reminderOffset}`;
-    if (state.triggeredToday[alertId]) return;
-
     const prayerDate = parseTimeToDate(state.timings[p.key], 0);
-    const diff = now.getTime() - (prayerDate.getTime() - offsetMs);
+    const timeLabel = format12Hour(state.timings[p.key]);
 
-    if (diff >= 0 && diff < 10000) {
-      state.triggeredToday[alertId] = true;
-      const timeLabel = format12Hour(state.timings[p.key]);
-      const msg =
-        state.reminderOffset === 0
-          ? `It is now time for ${p.label} (${timeLabel}).`
-          : `${p.label} is in ${state.reminderOffset} minutes (${timeLabel}).`;
-      triggerPrayerAlert(`UltraMuslim — ${p.label}`, msg);
+    if (state.alertBeforeMinutes > 0) {
+      const beforeMins = state.alertBeforeMinutes;
+      const beforeId = `${todayKey}_${p.key}_before_${beforeMins}`;
+      if (!state.triggeredToday[beforeId]) {
+        const diff = now.getTime() - (prayerDate.getTime() - beforeMins * 60 * 1000);
+        if (diff >= 0 && diff < 10000) {
+          state.triggeredToday[beforeId] = true;
+          const unit = beforeMins === 1 ? 'minute' : 'minutes';
+          triggerPrayerAlert(
+            `UltraMuslim — ${p.label}`,
+            `${p.label} is in ${beforeMins} ${unit} (${timeLabel}).`
+          );
+        }
+      }
+    }
+
+    if (state.alertDuring) {
+      const duringId = `${todayKey}_${p.key}_during`;
+      if (!state.triggeredToday[duringId]) {
+        const diff = now.getTime() - prayerDate.getTime();
+        if (diff >= 0 && diff < 10000) {
+          state.triggeredToday[duringId] = true;
+          triggerPrayerAlert(
+            `UltraMuslim — ${p.label}`,
+            `It is now time for ${p.label} (${timeLabel}).`
+          );
+        }
+      }
     }
   });
 }
@@ -112,7 +148,7 @@ function init() {
   initLocationSheetGestures();
   initToastGestures();
 
-  els.reminderOffsetSelect.value = state.reminderOffset;
+  syncReminderControlsUI();
   els.calcMethodSelect.value = state.method;
   els.asrSchoolSelect.value = state.school;
 
@@ -167,9 +203,44 @@ function init() {
   });
 
   // Reminders & Settings
-  els.reminderOffsetSelect.addEventListener('change', (e) => {
-    state.reminderOffset = Number(e.target.value);
-    storage.set('um_offset', state.reminderOffset);
+  els.alertBeforeSelect.addEventListener('change', (e) => {
+    if (e.target.value === 'custom') {
+      els.customBeforeContainer.classList.remove('hidden');
+      const current = state.alertBeforeMinutes > 0 ? state.alertBeforeMinutes : 10;
+      state.alertBeforeMinutes = current;
+      els.alertBeforeCustomInput.value = String(current);
+      els.alertBeforeCustomInput.focus();
+    } else {
+      state.alertBeforeMinutes = Number(e.target.value);
+    }
+    storage.set('um_alert_before', state.alertBeforeMinutes);
+    syncReminderControlsUI();
+  });
+
+  els.alertBeforeCustomInput.addEventListener('input', (e) => {
+    const raw = parseInt(e.target.value, 10);
+    if (Number.isNaN(raw)) return;
+    const clamped = Math.min(120, Math.max(1, raw));
+    state.alertBeforeMinutes = clamped;
+    storage.set('um_alert_before', state.alertBeforeMinutes);
+    const parts = [`${clamped} min before`];
+    if (state.alertDuring) parts.push('at prayer time');
+    els.reminderSummaryText.textContent = `Active schedule: ${parts.join(' & ')}.`;
+  });
+
+  els.alertBeforeCustomInput.addEventListener('blur', () => {
+    if (!els.alertBeforeCustomInput.value || Number(els.alertBeforeCustomInput.value) < 1) {
+      state.alertBeforeMinutes = 10;
+      els.alertBeforeCustomInput.value = '10';
+      storage.set('um_alert_before', state.alertBeforeMinutes);
+      syncReminderControlsUI();
+    }
+  });
+
+  els.alertDuringCheckbox.addEventListener('change', (e) => {
+    state.alertDuring = e.target.checked;
+    storage.set('um_alert_during', state.alertDuring);
+    syncReminderControlsUI();
   });
 
   els.enableNotifBtn.addEventListener('click', async () => {

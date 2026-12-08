@@ -1,11 +1,16 @@
 import { CITY_PRESETS, DEFAULT_REMINDERS } from '../data/constants.js';
 import { storage } from '../utils/storage.js';
 
+const legacyOffset = Number(storage.get('um_offset', 0));
+const storedBefore = storage.get('um_alert_before', null);
+const storedDuring = storage.get('um_alert_during', null);
+
 export const state = {
   location: storage.getJSON('um_location', CITY_PRESETS[0]),
   method: Number(storage.get('um_method', 17)),
   school: Number(storage.get('um_school', 0)),
-  reminderOffset: Number(storage.get('um_offset', 0)),
+  alertBeforeMinutes: storedBefore !== null ? Math.max(0, Number(storedBefore) || 0) : (legacyOffset > 0 ? legacyOffset : 0),
+  alertDuring: storedDuring !== null ? storedDuring === 'true' : (storedBefore !== null ? true : legacyOffset === 0),
   muted: storage.get('um_muted') === 'true',
   darkMode: storage.get('um_theme') === 'dark',
   remindersEnabled: storage.getJSON('um_reminders', DEFAULT_REMINDERS),
