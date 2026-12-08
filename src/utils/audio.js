@@ -1,6 +1,11 @@
 let audioCtx = null;
 let activeNodes = [];
 let activeAudio = null;
+let onAudioEndCallback = null;
+
+export function setOnAudioEnd(cb) {
+  onAudioEndCallback = cb;
+}
 
 function getAudioContext() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -40,6 +45,11 @@ export function stopAudio() {
     } catch {}
   });
   activeNodes = [];
+  if (onAudioEndCallback) {
+    const cb = onAudioEndCallback;
+    onAudioEndCallback = null;
+    cb();
+  }
 }
 
 function scheduleSequence(notes, { type = 'triangle', overtone = true, peakGain = 0.16 } = {}) {
@@ -158,6 +168,11 @@ export function playAdhan({ muted = false, isFajr = false } = {}) {
     activeAudio = audio;
     audio.addEventListener('ended', () => {
       if (activeAudio === audio) activeAudio = null;
+      if (onAudioEndCallback) {
+        const cb = onAudioEndCallback;
+        onAudioEndCallback = null;
+        cb();
+      }
     });
     audio.play().catch(() => {
       if (activeAudio === audio) activeAudio = null;

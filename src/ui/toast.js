@@ -1,5 +1,6 @@
 import { animate } from 'motion';
-import { playPrayerSound, stopAudio } from '../utils/audio.js';
+import { isNativePlatform, sendNativeTestNotification } from '../services/nativeNotifications.js';
+import { playPrayerSound, setOnAudioEnd, stopAudio } from '../utils/audio.js';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
 import { computeVelocity, prefersReducedMotion, project, springTo } from './motion.js';
@@ -32,7 +33,9 @@ export function showToast(title, message, durationMs = 7000) {
   }
 
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => hideToast(0, { stopSound: false }), durationMs);
+  if (durationMs > 0) {
+    toastTimeout = setTimeout(() => hideToast(0, { stopSound: false }), durationMs);
+  }
 }
 
 export function hideToast(velocityY = 0, { stopSound = true } = {}) {
@@ -72,9 +75,14 @@ export function triggerPrayerAlert(title, message, { prayerKey = '', phase = 'du
     prayerKey,
     phase,
   });
-  const isAdhan = state.alertSound === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise';
-  showToast(title, message, isAdhan ? 13500 : 7000);
-  if ('Notification' in window && Notification.permission === 'granted') {
+  const isAdhan = !state.muted && state.alertSound === 'adhan' && phase === 'during' && prayerKey !== 'Sunrise';
+  if (isAdhan) {
+    setOnAudioEnd(() => hideToast(0, { stopSound: false }));
+  }
+  showToast(title, message, isAdhan ? 0 : 7000);
+  if (isNativePlatform()) {
+    sendNativeTestNotification(title, message, { prayerKey, phase });
+  } else if ('Notification' in window && Notification.permission === 'granted') {
     try {
       new Notification(title, { body: message });
     } catch {}
