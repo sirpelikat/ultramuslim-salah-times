@@ -15,6 +15,7 @@ export function cacheElements() {
     'notifStatusBadge', 'alertBeforeSelect', 'customBeforeContainer', 'alertBeforeCustomInput',
     'alertDuringCheckbox', 'reminderSummaryText', 'enableNotifBtn', 'testReminderBtn',
     'calcMethodSelect', 'asrSchoolSelect', 'saveSettingsBtn',
+    'installAppCard', 'installAppHint', 'installAppBtn',
     'prayerAlertToast', 'toastCard', 'toastTitle', 'toastMessage', 'dismissToastBtn',
     'mobileNavIndicator',
     'tab-today', 'section-prayers', 'tab-qibla', 'tab-settings',

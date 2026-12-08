@@ -341,7 +341,48 @@ function init() {
   setInterval(tickClock, 1000);
 }
 
-window.addEventListener('DOMContentLoaded', init);
+let deferredInstallPrompt = null;
+
+function initInstallPrompt() {
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIOS) {
+    els.installAppHint.textContent = 'On iPhone/iPad: open in Safari, tap Share, then "Add to Home Screen".';
+    els.installAppCard.classList.remove('hidden');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    els.installAppCard.classList.remove('hidden');
+    els.installAppBtn.classList.remove('hidden');
+  });
+
+  els.installAppBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (outcome === 'accepted') {
+      els.installAppCard.classList.add('hidden');
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    els.installAppCard.classList.add('hidden');
+    showToast('App Installed', 'UltraMuslim has been added to your home screen.');
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  init();
+  initInstallPrompt();
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
