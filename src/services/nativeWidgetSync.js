@@ -1,11 +1,12 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { state } from '../state/store.js';
 
+const SalahAlarm = registerPlugin('SalahAlarm');
+
 /**
  * Persist current prayer timings and location to Capacitor Preferences
- * (Android SharedPreferences / iOS UserDefaults) so native home-screen widgets
- * can display up-to-date Salah times even offline.
+ * (Android SharedPreferences / iOS UserDefaults) and refresh Android home-screen widgets.
  */
 export async function syncWidgetData() {
   if (!Capacitor.isNativePlatform() || !state.timings) return;
@@ -19,6 +20,9 @@ export async function syncWidgetData() {
         updatedAt: Date.now(),
       }),
     });
+    if (Capacitor.getPlatform() === 'android') {
+      await SalahAlarm.refreshWidgets();
+    }
   } catch (err) {
     console.warn('Widget sync failed:', err);
   }

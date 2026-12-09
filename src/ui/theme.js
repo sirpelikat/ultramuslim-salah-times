@@ -1,6 +1,8 @@
 import { getNativeNotificationPermission, isNativePlatform } from '../services/nativeNotifications.js';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
+import { animateTabPanelIn } from './motion.js';
+import { requestQiblaGpsLocation } from './qiblaView.js';
 
 const TAB_ORDER = ['today', 'qibla', 'settings'];
 
@@ -9,11 +11,17 @@ export function applyTheme() {
   if (els.themeMeta) {
     els.themeMeta.setAttribute('content', state.darkMode ? '#0B132B' : '#064E3B');
   }
+  if (els.themeModeLabel) {
+    els.themeModeLabel.textContent = state.darkMode ? 'Dark Mode' : 'Light Mode';
+  }
 }
 
 export function applyMuteIcon() {
   els.soundOnIcon.classList.toggle('hidden', state.muted);
   els.soundOffIcon.classList.toggle('hidden', !state.muted);
+  if (els.muteStateLabel) {
+    els.muteStateLabel.textContent = state.muted ? 'Muted' : 'Sound On';
+  }
 }
 
 export async function updateNotifStatusBadge() {
@@ -40,7 +48,15 @@ export async function updateNotifStatusBadge() {
 }
 
 export function switchMobileTab(tabName) {
+  const prevIdx = Math.max(0, TAB_ORDER.indexOf(state.activeMobileTab));
+  const nextIdx = Math.max(0, TAB_ORDER.indexOf(tabName));
+  const changed = state.activeMobileTab !== tabName;
   state.activeMobileTab = tabName;
+
+  if (tabName === 'qibla' && !state.qiblaGps) {
+    requestQiblaGpsLocation();
+  }
+
   if (window.innerWidth >= 1024) return;
 
   els['tab-today'].classList.toggle('hidden', tabName !== 'today');
@@ -48,9 +64,20 @@ export function switchMobileTab(tabName) {
   els['tab-qibla'].classList.toggle('hidden', tabName !== 'qibla');
   els['tab-settings'].classList.toggle('hidden', tabName !== 'settings');
 
-  const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
+  if (changed) {
+    const dir = nextIdx >= prevIdx ? 1 : -1;
+    if (tabName === 'today') {
+      animateTabPanelIn(els['tab-today'], dir);
+      animateTabPanelIn(els['section-prayers'], dir);
+    } else if (tabName === 'qibla') {
+      animateTabPanelIn(els['tab-qibla'], dir);
+    } else if (tabName === 'settings') {
+      animateTabPanelIn(els['tab-settings'], dir);
+    }
+  }
+
   if (els.mobileNavIndicator) {
-    els.mobileNavIndicator.style.transform = `translateX(${idx * 100}%)`;
+    els.mobileNavIndicator.style.transform = `translateX(${nextIdx * 100}%)`;
   }
 
   els.mobileNavBtns.forEach(btn => {

@@ -4,7 +4,12 @@ import { state } from '../state/store.js';
 import { storage } from '../utils/storage.js';
 import { format12Hour, getNextPrayerInfo, getTodayKey } from '../utils/time.js';
 import { els } from './elements.js';
-import { staggerIn } from './motion.js';
+import {
+  animateBellSwing,
+  animateCheckboxPop,
+  animateCompletionCelebration,
+  staggerIn,
+} from './motion.js';
 
 export function getTrackerData() {
   const all = storage.getJSON('um_tracker', {});
@@ -15,9 +20,22 @@ export function toggleTrackerPrayer(key) {
   const all = storage.getJSON('um_tracker', {});
   const today = getTodayKey();
   if (!all[today]) all[today] = {};
-  all[today][key] = !all[today][key];
+  const nowCompleted = !all[today][key];
+  all[today][key] = nowCompleted;
   storage.setJSON('um_tracker', all);
   renderPrayerList();
+  scheduleNativePrayerNotifications();
+
+  if (nowCompleted) {
+    const box = els.prayerListContainer.querySelector(`button[data-action="toggle-prayer"][data-key="${key}"] .check-box`);
+    animateCheckboxPop(box);
+
+    const tracker = all[today];
+    const doneCount = PRAYERS_META.filter((p) => p.obligatory && tracker[p.key]).length;
+    if (doneCount === 5) {
+      animateCompletionCelebration(els.trackerSummary.parentElement);
+    }
+  }
 }
 
 export function togglePrayerBell(key) {
@@ -25,6 +43,11 @@ export function togglePrayerBell(key) {
   storage.setJSON('um_reminders', state.remindersEnabled);
   renderPrayerList();
   scheduleNativePrayerNotifications();
+
+  if (state.remindersEnabled[key]) {
+    const bellSvg = els.prayerListContainer.querySelector(`button[data-action="toggle-bell"][data-key="${key}"] svg`);
+    animateBellSwing(bellSvg);
+  }
 }
 
 export function renderPrayerList() {
@@ -40,7 +63,7 @@ export function renderPrayerList() {
     if (p.obligatory && tracker[p.key]) completedCount++;
   });
   els.trackerSummary.textContent = `${completedCount} / 5`;
-  els.trackerProgressBar.style.width = `${(completedCount / 5) * 100}%`;
+  els.trackerProgressBar.style.transform = `scaleX(${completedCount / 5})`;
 
   els.prayerListContainer.innerHTML = PRAYERS_META.map(p => {
     const isNext = p.key === nextKey;

@@ -37,3 +37,14 @@ export const DEFAULT_REMINDERS = {
   Maghrib: true,
   Isha: true,
 };
+
+/** Each obligatory prayer and the boundary (next prayer time) before which it must be completed. */
+export const SALAH_END_BOUNDARIES = [
+  { prayerKey: 'Fajr', nextKey: 'Sunrise', nextDayOffset: 0 },
+  { prayerKey: 'Dhuhr', nextKey: 'Asr', nextDayOffset: 0 },
+  { prayerKey: 'Asr', nextKey: 'Maghrib', nextDayOffset: 0 },
+  { prayerKey: 'Maghrib', nextKey: 'Isha', nextDayOffset: 0 },
+  { prayerKey: 'Isha', nextKey: 'Fajr', nextDayOffset: 1 },
+];
+
+export const UNCOMPLETED_REMINDER_MINUTES = [30, 20, 10];

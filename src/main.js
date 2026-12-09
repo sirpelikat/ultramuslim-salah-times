@@ -1,11 +1,18 @@
 import './styles/main.css';
-import { CITY_PRESETS, METHOD_NAMES, PRAYERS_META } from './data/constants.js';
+import {
+  CITY_PRESETS,
+  METHOD_NAMES,
+  PRAYERS_META,
+  SALAH_END_BOUNDARIES,
+  UNCOMPLETED_REMINDER_MINUTES,
+} from './data/constants.js';
 import { reverseGeocode, searchCity } from './services/locationApi.js';
 import { fetchPrayerTimes } from './services/prayerApi.js';
 import {
   isNativePlatform,
   requestNativeNotificationPermission,
   scheduleNativePrayerNotifications,
+  stopNativeAlarmSound,
 } from './services/nativeNotifications.js';
 import { syncWidgetData } from './services/nativeWidgetSync.js';
 import { state } from './state/store.js';
@@ -16,8 +23,9 @@ import {
   isLocationModalOpen,
   openLocationModal,
 } from './ui/locationModal.js';
-import { renderPrayerList, togglePrayerBell, toggleTrackerPrayer } from './ui/prayersView.js';
-import { enableLiveCompass, refreshCompass, updateQibla } from './ui/qiblaView.js';
+import { animateReveal, animateWidgetsIn } from './ui/motion.js';
+import { getTrackerData, renderPrayerList, togglePrayerBell, toggleTrackerPrayer } from './ui/prayersView.js';
+import { enableLiveCompass, refreshCompass, requestQiblaGpsLocation, updateQibla } from './ui/qiblaView.js';
 import {
   applyMuteIcon,
   applyTheme,
@@ -41,13 +49,17 @@ function syncReminderControlsUI() {
     els.alertBeforeCustomInput.value = before > 0 ? String(before) : '';
   }
   els.alertDuringCheckbox.checked = state.alertDuring;
+  if (els.uncompletedReminderCheckbox) {
+    els.uncompletedReminderCheckbox.checked = state.uncompletedReminders;
+  }
 
   const parts = [];
   if (before > 0) parts.push(`${before} min before`);
   if (state.alertDuring) parts.push('at prayer time');
+  if (state.uncompletedReminders) parts.push('30/20/10m if uncompleted');
   els.reminderSummaryText.textContent = parts.length
-    ? `Active schedule: ${parts.join(' & ')}.`
-    : 'No alert timing selected — turn on Before or During above.';
+    ? `Active schedule: ${parts.join(' • ')}.`
+    : 'No alert timing selected — turn on an option above.';
 }
 
 function checkReminders(now) {
@@ -91,6 +103,41 @@ function checkReminders(now) {
       }
     }
   });
+
+  // Uncompleted Salah reminders: 30, 20, and 10 minutes before the next prayer boundary
+  if (state.uncompletedReminders) {
+    const tracker = getTrackerData();
+    SALAH_END_BOUNDARIES.forEach(({ prayerKey, nextKey, nextDayOffset }) => {
+      if (!state.remindersEnabled[prayerKey] || tracker[prayerKey]) return;
+      const startStr = state.timings[prayerKey];
+      const endStr = state.timings[nextKey];
+      if (!startStr || !endStr) return;
+
+      const startDate = parseTimeToDate(startStr, 0);
+      const endDate = parseTimeToDate(endStr, nextDayOffset);
+      if (now < startDate || now >= endDate) return;
+
+      const prayerMeta = PRAYERS_META.find((p) => p.key === prayerKey);
+      const nextMeta = PRAYERS_META.find((p) => p.key === nextKey);
+      const prayerLabel = prayerMeta ? prayerMeta.label : prayerKey;
+      const nextLabel = nextMeta ? nextMeta.label : nextKey;
+      const nextTimeLabel = format12Hour(endStr);
+
+      UNCOMPLETED_REMINDER_MINUTES.forEach((minsLeft) => {
+        const alertId = `${todayKey}_${prayerKey}_uncompleted_${minsLeft}`;
+        if (state.triggeredToday[alertId]) return;
+        const diff = now.getTime() - (endDate.getTime() - minsLeft * 60 * 1000);
+        if (diff >= 0 && diff < 10000) {
+          state.triggeredToday[alertId] = true;
+          triggerPrayerAlert(
+            `Complete ${prayerLabel}`,
+            `${prayerLabel} is not yet completed — ${minsLeft} min left before ${nextLabel} (${nextTimeLabel}).`,
+            { prayerKey, phase: 'uncompleted' }
+          );
+        }
+      });
+    });
+  }
 }
 
 function tickClock() {
@@ -123,7 +170,7 @@ function tickClock() {
     els.nextPrayerName.textContent = info.nextPrayer.key;
     els.nextPrayerTimeLabel.textContent = format12Hour(state.timings[info.nextPrayer.key]);
     els.countdownTimer.textContent = formatCountdown(info.remainingMs);
-    els.countdownProgress.style.width = `${info.progress.toFixed(1)}%`;
+    els.countdownProgress.style.transform = `scaleX(${(info.progress / 100).toFixed(4)})`;
     els.prevPrayerLabel.textContent = `Previous: ${info.prevPrayer.key}`;
     els.progressPercentLabel.textContent = `${Math.round(info.progress)}%`;
     checkReminders(now);
@@ -163,6 +210,12 @@ function init() {
   els.alertSoundSelect.value = state.alertSound;
   els.calcMethodSelect.value = state.method;
   els.asrSchoolSelect.value = state.school;
+
+  // Staggered entrance for dashboard widgets
+  animateWidgetsIn(document.querySelectorAll('.widget-card'));
+
+  // Automatically acquire device GPS for Qibla when visible or already permitted
+  requestQiblaGpsLocation({ onlyIfGranted: window.innerWidth < 1024 });
 
   // Unlock Web Audio API on first user interaction for mobile playback
   const handleFirstGesture = () => {
@@ -219,7 +272,10 @@ function init() {
 
   els.muteToggleBtn.addEventListener('click', () => {
     state.muted = !state.muted;
-    if (state.muted) stopAudio();
+    if (state.muted) {
+      stopAudio();
+      stopNativeAlarmSound();
+    }
     storage.set('um_muted', state.muted);
     applyMuteIcon();
   });
@@ -227,7 +283,9 @@ function init() {
   // Reminders & Settings
   els.alertBeforeSelect.addEventListener('change', (e) => {
     if (e.target.value === 'custom') {
+      const wasHidden = els.customBeforeContainer.classList.contains('hidden');
       els.customBeforeContainer.classList.remove('hidden');
+      if (wasHidden) animateReveal(els.customBeforeContainer, -4);
       const current = state.alertBeforeMinutes > 0 ? state.alertBeforeMinutes : 10;
       state.alertBeforeMinutes = current;
       els.alertBeforeCustomInput.value = String(current);
@@ -248,7 +306,8 @@ function init() {
     storage.set('um_alert_before', state.alertBeforeMinutes);
     const parts = [`${clamped} min before`];
     if (state.alertDuring) parts.push('at prayer time');
-    els.reminderSummaryText.textContent = `Active schedule: ${parts.join(' & ')}.`;
+    if (state.uncompletedReminders) parts.push('30/20/10m if uncompleted');
+    els.reminderSummaryText.textContent = `Active schedule: ${parts.join(' • ')}.`;
     scheduleNativePrayerNotifications();
   });
 
@@ -269,10 +328,18 @@ function init() {
     scheduleNativePrayerNotifications();
   });
 
+  els.uncompletedReminderCheckbox.addEventListener('change', (e) => {
+    state.uncompletedReminders = e.target.checked;
+    storage.set('um_uncompleted_reminders', state.uncompletedReminders);
+    syncReminderControlsUI();
+    scheduleNativePrayerNotifications();
+  });
+
   els.alertSoundSelect.addEventListener('change', (e) => {
     state.alertSound = e.target.value;
     storage.set('um_alert_sound', state.alertSound);
     stopAudio();
+    stopNativeAlarmSound();
     scheduleNativePrayerNotifications();
   });
 
@@ -307,9 +374,10 @@ function init() {
   });
 
   els.testReminderBtn.addEventListener('click', () => {
+    const isAdhan = state.alertSound === 'adhan';
     triggerPrayerAlert(
-      'UltraMuslim — Dhuhr Adhan',
-      'Previewing standard prayer time alert.',
+      isAdhan ? 'UltraMuslim — Dhuhr Adhan' : 'UltraMuslim — Prayer Alert',
+      isAdhan ? 'Previewing standard prayer time Adhan.' : 'Previewing normal notification sound.',
       { prayerKey: 'Dhuhr', phase: 'during' }
     );
   });
@@ -333,9 +401,10 @@ function init() {
     showToast('Settings Saved', 'Prayer times have been recalculated.');
   });
 
-  // Live Qibla Compass Button
+  // Live Qibla Compass & Device GPS Buttons
   els.enableCompassBtn.addEventListener('click', enableLiveCompass);
   els.refreshCompassBtn.addEventListener('click', refreshCompass);
+  els.qiblaGpsBadge.addEventListener('click', () => requestQiblaGpsLocation());
 
   // Location Modal
   els.openLocationBtn.addEventListener('click', openLocationModal);

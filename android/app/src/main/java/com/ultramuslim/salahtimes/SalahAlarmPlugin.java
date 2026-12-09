@@ -2,6 +2,8 @@ package com.ultramuslim.salahtimes;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -17,7 +19,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "SalahAlarm")
 public class SalahAlarmPlugin extends Plugin {
 
-    private static final int MAX_ALARM_SLOTS = 40;
+    private static final int MAX_ALARM_SLOTS = 120;
 
     @PluginMethod
     public void scheduleAlarms(PluginCall call) {
@@ -44,7 +46,7 @@ public class SalahAlarmPlugin extends Plugin {
 
                 Intent intent = new Intent(context, SalahAlarmReceiver.class);
                 intent.setAction(SalahAlarmReceiver.ACTION_TRIGGER_SALAH);
-                intent.putExtra("notifId", id);
+                intent.putExtra(SalahAlarmReceiver.EXTRA_NOTIF_ID, id);
                 intent.putExtra("title", title);
                 intent.putExtra("body", body);
                 intent.putExtra("soundType", soundType);
@@ -68,11 +70,17 @@ public class SalahAlarmPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void stopSound(PluginCall call) {
+        SalahAlarmReceiver.stopPlaybackAndClear(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void cancelAll(PluginCall call) {
         Context context = getContext();
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am != null) cancelExistingAlarms(context, am);
-        SalahAlarmReceiver.stopPlayback();
+        SalahAlarmReceiver.stopPlaybackAndClear(context);
         call.resolve();
     }
 
@@ -81,11 +89,25 @@ public class SalahAlarmPlugin extends Plugin {
         Context context = getContext();
         Intent intent = new Intent(context, SalahAlarmReceiver.class);
         intent.setAction(SalahAlarmReceiver.ACTION_TRIGGER_SALAH);
-        intent.putExtra("notifId", 9999);
+        intent.putExtra(SalahAlarmReceiver.EXTRA_NOTIF_ID, 9999);
         intent.putExtra("title", call.getString("title", "UltraMuslim"));
         intent.putExtra("body", call.getString("body", "Test Salah Alert"));
         intent.putExtra("soundType", call.getString("soundType", "adhan"));
         context.sendBroadcast(intent);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void refreshWidgets(PluginCall call) {
+        Context context = getContext();
+        AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(context, SalahWidgetProvider.class));
+        if (ids != null && ids.length > 0) {
+            Intent updateIntent = new Intent(context, SalahWidgetProvider.class);
+            updateIntent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+            updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+            context.sendBroadcast(updateIntent);
+        }
         call.resolve();
     }
 

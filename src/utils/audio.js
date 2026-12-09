@@ -94,23 +94,25 @@ function scheduleSequence(notes, { type = 'triangle', overtone = true, peakGain 
   });
 }
 
-/** Play a gentle synthesized chime via Web Audio API. */
-export function playChime(muted) {
+/** Play a crisp standard two-tone notification ping via Web Audio API. */
+export function playNormalNotification(muted) {
   if (muted) return;
   try {
     scheduleSequence(
       [
-        { freq: 523.25, at: 0, dur: 0.55 },
-        { freq: 659.25, at: 0.26, dur: 0.55 },
-        { freq: 783.99, at: 0.52, dur: 0.65 },
-        { freq: 659.25, at: 0.84, dur: 0.55 },
-        { freq: 1046.5, at: 1.18, dur: 1.3 },
+        { freq: 659.25, at: 0, dur: 0.22, gainScale: 0.9 },
+        { freq: 880.0, at: 0.18, dur: 0.42, gainScale: 1.0 },
       ],
-      { type: 'triangle', overtone: false, peakGain: 0.16 }
+      { type: 'sine', overtone: false, peakGain: 0.16 }
     );
   } catch (err) {
     console.warn('Web Audio API unavailable:', err);
   }
+}
+
+/** Play a gentle synthesized chime via Web Audio API. */
+export function playChime(muted) {
+  playNormalNotification(muted);
 }
 
 function playSubuhFallback() {

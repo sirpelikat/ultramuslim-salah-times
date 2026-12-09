@@ -1,7 +1,7 @@
 import { animate } from 'motion';
 import { state } from '../state/store.js';
 import { els } from './elements.js';
-import { prefersReducedMotion } from './motion.js';
+import { animateReveal, prefersReducedMotion } from './motion.js';
 
 const KAABA_LAT = 21.4225;
 const KAABA_LNG = 39.8262;
@@ -14,6 +14,7 @@ let dialAnim = null;
 let smoothedHeading = null;
 let wasAligned = false;
 let orientationBound = false;
+let gpsWatchId = null;
 let refreshSpinDeg = 0;
 
 function rotateElementTo(el, currentAngle, targetAngle, animRefSetter, existingAnim, duration = 0.25) {
@@ -62,7 +63,11 @@ function rotateDialTo(targetAngle, duration = 0.25) {
 
 function setAlignedState(aligned) {
   if (els.qiblaAlignedBadge) {
+    const wasHidden = els.qiblaAlignedBadge.classList.contains('hidden');
     els.qiblaAlignedBadge.classList.toggle('hidden', !aligned);
+    if (aligned && wasHidden) {
+      animateReveal(els.qiblaAlignedBadge, 4);
+    }
   }
   if (els.qiblaOuterRing) {
     els.qiblaOuterRing.classList.toggle('text-emerald-600', aligned);
@@ -76,6 +81,22 @@ function setAlignedState(aligned) {
   wasAligned = aligned;
 }
 
+function updateGpsBadge(status, detail = '') {
+  if (!els.qiblaGpsBadge) return;
+  const styles = {
+    locked: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
+    locating: 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50',
+    fallback: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+  };
+  const labels = {
+    locked: detail ? `Device GPS (${detail})` : 'Device GPS Active',
+    locating: 'Acquiring Device GPS...',
+    fallback: 'Tap to Use Device GPS',
+  };
+  els.qiblaGpsBadge.textContent = labels[status] || labels.fallback;
+  els.qiblaGpsBadge.className = `pressable text-[11px] font-semibold px-2.5 py-1 rounded-full border ${styles[status] || styles.fallback}`;
+}
+
 function computeDistanceKm(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const R = 6371;
@@ -87,11 +108,19 @@ function computeDistanceKm(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function getQiblaCoords() {
+  if (state.qiblaGps && typeof state.qiblaGps.lat === 'number' && typeof state.qiblaGps.lng === 'number') {
+    return state.qiblaGps;
+  }
+  return state.location;
+}
+
 export function updateQibla() {
+  const coords = getQiblaCoords();
   const kaabaLat = (KAABA_LAT * Math.PI) / 180;
   const kaabaLng = (KAABA_LNG * Math.PI) / 180;
-  const userLat = (state.location.lat * Math.PI) / 180;
-  const userLng = (state.location.lng * Math.PI) / 180;
+  const userLat = (coords.lat * Math.PI) / 180;
+  const userLng = (coords.lng * Math.PI) / 180;
 
   const dLng = kaabaLng - userLng;
   const y = Math.sin(dLng);
@@ -100,7 +129,7 @@ export function updateQibla() {
   state.qiblaBearing = bearing;
 
   const cardinal = DIRECTIONS[Math.round(bearing / 22.5) % 16];
-  const distKm = Math.round(computeDistanceKm(state.location.lat, state.location.lng, KAABA_LAT, KAABA_LNG));
+  const distKm = Math.round(computeDistanceKm(coords.lat, coords.lng, KAABA_LAT, KAABA_LNG));
 
   els.qiblaDegrees.textContent = `${bearing.toFixed(1)}°`;
   els.qiblaCardinal.textContent = cardinal;
@@ -110,9 +139,69 @@ export function updateQibla() {
 
   if (!state.liveCompassActive) {
     setAlignedState(false);
-    rotateDialTo(0, 0.45);
-    rotateNeedleTo(bearing, 0.45);
+    rotateDialTo(0, 0.36);
+    rotateNeedleTo(bearing, 0.36);
   }
+}
+
+/** Acquire and watch the device's live GPS location specifically for Qibla accuracy. */
+export async function requestQiblaGpsLocation({ onlyIfGranted = false } = {}) {
+  if (!navigator.geolocation) {
+    updateGpsBadge('fallback');
+    return false;
+  }
+
+  if (onlyIfGranted) {
+    try {
+      if (navigator.permissions?.query) {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        if (perm.state !== 'granted') {
+          updateGpsBadge('fallback');
+          return false;
+        }
+      } else {
+        updateGpsBadge('fallback');
+        return false;
+      }
+    } catch {
+      updateGpsBadge('fallback');
+      return false;
+    }
+  }
+
+  updateGpsBadge('locating');
+
+  const onPosition = (pos) => {
+    state.qiblaGps = {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      accuracy: Math.round(pos.coords.accuracy || 0),
+    };
+    const accText = state.qiblaGps.accuracy > 0 ? `±${state.qiblaGps.accuracy}m` : '';
+    updateGpsBadge('locked', accText);
+    updateQibla();
+  };
+
+  const onError = () => {
+    if (!state.qiblaGps) {
+      updateGpsBadge('fallback');
+    }
+  };
+
+  navigator.geolocation.getCurrentPosition(onPosition, onError, {
+    enableHighAccuracy: true,
+    timeout: 8000,
+    maximumAge: 15000,
+  });
+
+  if (gpsWatchId === null) {
+    gpsWatchId = navigator.geolocation.watchPosition(onPosition, onError, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 10000,
+    });
+  }
+  return true;
 }
 
 function getScreenAngle() {
@@ -127,7 +216,6 @@ function handleDeviceOrientation(event) {
   if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
     rawHeading = event.webkitCompassHeading;
   } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)) {
-    // Prefer absolute heading on Android; adjust for screen rotation
     if (event.type === 'deviceorientation' && event.absolute !== true && 'ondeviceorientationabsolute' in window) {
       return;
     }
@@ -136,7 +224,6 @@ function handleDeviceOrientation(event) {
 
   if (rawHeading === null || Number.isNaN(rawHeading)) return;
 
-  // Circular low-pass filter to reduce magnetometer jitter
   if (smoothedHeading === null) {
     smoothedHeading = rawHeading;
   } else {
@@ -175,8 +262,10 @@ function detachOrientationListeners() {
 }
 
 export async function enableLiveCompass() {
+  requestQiblaGpsLocation();
+
   if (!window.DeviceOrientationEvent) {
-    els.compassStatusText.textContent = 'Compass sensor not available on this device. Using static bearing.';
+    els.compassStatusText.textContent = 'Compass sensor not available on this device. Using GPS static bearing.';
     return;
   }
 
@@ -199,9 +288,9 @@ export async function enableLiveCompass() {
   }
 }
 
-/** Recalibrate the Qibla compass, reset smoothing, and optionally refresh GPS bearing. */
+/** Recalibrate the Qibla compass, reset smoothing, and refresh live device GPS. */
 export function refreshCompass() {
-  if (els.refreshCompassIcon) {
+  if (els.refreshCompassIcon && !prefersReducedMotion()) {
     refreshSpinDeg += 360;
     els.refreshCompassIcon.style.transform = `rotate(${refreshSpinDeg}deg)`;
   }
@@ -215,29 +304,39 @@ export function refreshCompass() {
     attachOrientationListeners();
   }
 
+  if (gpsWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+
   if (navigator.geolocation) {
-    els.compassStatusText.textContent = 'Refreshing Qibla bearing...';
+    updateGpsBadge('locating');
+    els.compassStatusText.textContent = 'Refreshing Qibla bearing with device GPS...';
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        state.location = {
-          ...state.location,
+        state.qiblaGps = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy || 0),
         };
+        const accText = state.qiblaGps.accuracy > 0 ? `±${state.qiblaGps.accuracy}m` : '';
+        updateGpsBadge('locked', accText);
         updateQibla();
         els.compassStatusText.textContent = state.liveCompassActive
-          ? 'Compass recalibrated with current GPS. Hold phone flat.'
-          : 'Qibla bearing refreshed from current GPS.';
+          ? 'Compass recalibrated with device GPS. Hold phone flat.'
+          : 'Qibla bearing refreshed from device GPS.';
       },
       () => {
+        updateGpsBadge(state.qiblaGps ? 'locked' : 'fallback');
         updateQibla();
         els.compassStatusText.textContent = state.liveCompassActive
           ? 'Compass sensor recalibrated. Hold phone flat.'
           : 'Qibla bearing refreshed.';
       },
-      { enableHighAccuracy: true, timeout: 4500, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
     );
   } else {
+    updateGpsBadge('fallback');
     updateQibla();
     els.compassStatusText.textContent = state.liveCompassActive
       ? 'Compass sensor recalibrated. Hold phone flat.'
