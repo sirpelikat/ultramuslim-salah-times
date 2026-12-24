@@ -1,6 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PRAYERS_META, SALAH_END_BOUNDARIES, UNCOMPLETED_REMINDER_MINUTES } from '../data/constants.js';
+import { CURATED_DAILY_CONTENT } from '../data/dailyContent.js';
+import { buildDailyHadithNotification, buildPrayerNotification } from '../data/notificationMessages.js';
 import { state } from '../state/store.js';
 import { calculateOfflinePrayerTimes } from '../utils/offlinePrayer.js';
 import { storage } from '../utils/storage.js';
@@ -23,11 +25,6 @@ function getSoundType(prayerKey, phase) {
   return 'normal';
 }
 
-function getLabel(key) {
-  const meta = PRAYERS_META.find((p) => p.key === key);
-  return meta ? meta.label : key;
-}
-
 export async function getNativeNotificationPermission() {
   if (!isNativePlatform()) return 'denied';
   try {
@@ -48,11 +45,61 @@ export async function requestNativeNotificationPermission() {
   }
 }
 
+export async function getAndroidReliabilityStatus() {
+  if (!isNativeAndroid()) return null;
+  try {
+    return await SalahAlarm.getReliabilityStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function openAndroidExactAlarmSettings() {
+  if (!isNativeAndroid()) return;
+  try { await SalahAlarm.openExactAlarmSettings(); } catch {}
+}
+
+export async function openAndroidBatterySettings() {
+  if (!isNativeAndroid()) return;
+  try { await SalahAlarm.openBatterySettings(); } catch {}
+}
+
+export async function openAndroidFullScreenSettings() {
+  if (!isNativeAndroid()) return;
+  try { await SalahAlarm.openFullScreenSettings(); } catch {}
+}
+
+export async function openAndroidAutoStartSettings() {
+  if (!isNativeAndroid()) return;
+  try { await SalahAlarm.openAutoStartSettings(); } catch {}
+}
+
+export async function resetAndRescheduleAlarms() {
+  if (isNativeAndroid()) {
+    try { await SalahAlarm.clearCooldowns(); } catch {}
+  }
+  await scheduleNativePrayerNotifications();
+}
+
+function getDailyReflectionForDayOffset(offsetDays) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  const seed = d.getFullYear() * 1000 + (d.getMonth() + 1) * 40 + d.getDate();
+  const pool = CURATED_DAILY_CONTENT.filter((item) => {
+    if (state.reflectionTopics?.length > 0) {
+      return item.topics.some((t) => state.reflectionTopics.includes(t));
+    }
+    return true;
+  });
+  const list = pool.length > 0 ? pool : CURATED_DAILY_CONTENT;
+  return list[seed % list.length];
+}
+
 /**
  * Schedule native OS prayer alarms:
- * - Before-prayer reminder (if enabled)
- * - At-prayer-time Adhan or Normal notification (if enabled)
- * - Uncompleted Salah reminders at 30, 20, and 10 min before the next prayer time
+ * - Before-prayer reminder (friendly copy)
+ * - At-prayer-time Adhan (Doze-exempt AlarmClock) or Normal notification
+ * - Uncompleted Salah reminders at 30, 20, and 10 min before next prayer
+ * - Optional Daily Hadith notification at user's chosen time
  */
 export async function scheduleNativePrayerNotifications() {
   if (!isNativePlatform() || !state.timings) return;
@@ -62,13 +109,16 @@ export async function scheduleNativePrayerNotifications() {
     if (perm !== 'granted') return;
 
     const now = Date.now();
+    const minLeadMs = 15000; // Prevents double-scheduling an alarm that just fired
+    const lang = state.contentLang || 'bm';
     const todayTracker = storage.getJSON('um_tracker', {})[getTodayKey()] || {};
+    const tomorrowDate = new Date(now + 86400000);
     const tomorrowTimings = calculateOfflinePrayerTimes(
       state.location.lat,
       state.location.lng,
       state.method,
       state.school,
-      new Date(now + 86400000)
+      tomorrowDate
     );
     const dayAfterTimings = calculateOfflinePrayerTimes(
       state.location.lat,
@@ -79,14 +129,14 @@ export async function scheduleNativePrayerNotifications() {
     );
 
     const days = [
-      { offsetDays: 0, timings: state.timings, nextDayTimings: tomorrowTimings, tracker: todayTracker },
-      { offsetDays: 1, timings: tomorrowTimings, nextDayTimings: dayAfterTimings, tracker: {} },
+      { offsetDays: 0, dateKey: getTodayKey(new Date(now)), timings: state.timings, nextDayTimings: tomorrowTimings, tracker: todayTracker },
+      { offsetDays: 1, dateKey: getTodayKey(tomorrowDate), timings: tomorrowTimings, nextDayTimings: dayAfterTimings, tracker: {} },
     ];
 
     const alarms = [];
     let nextId = 1001;
 
-    days.forEach(({ offsetDays, timings, nextDayTimings, tracker }) => {
+    days.forEach(({ offsetDays, dateKey, timings, nextDayTimings, tracker }) => {
       if (!timings) return;
 
       // 1. Standard Before & During alerts
@@ -97,30 +147,46 @@ export async function scheduleNativePrayerNotifications() {
 
         if (state.alertBeforeMinutes > 0) {
           const beforeDate = new Date(prayerDate.getTime() - state.alertBeforeMinutes * 60000);
-          if (beforeDate.getTime() > now + 2000) {
-            const unit = state.alertBeforeMinutes === 1 ? 'minute' : 'minutes';
+          if (beforeDate.getTime() > now + minLeadMs) {
+            const copy = buildPrayerNotification({
+              lang,
+              phase: 'before',
+              prayerKey: p.key,
+              mins: state.alertBeforeMinutes,
+              timeLabel,
+              dateKey,
+            });
             alarms.push({
               id: nextId++,
-              title: `UltraMuslim — ${p.label}`,
-              body: `${p.label} is in ${state.alertBeforeMinutes} ${unit} (${timeLabel}).`,
+              title: copy.title,
+              body: copy.body,
               atMs: beforeDate.getTime(),
               soundType: getSoundType(p.key, 'before'),
+              dedupKey: `${dateKey}_${p.key}_before_${state.alertBeforeMinutes}`,
             });
           }
         }
 
-        if (state.alertDuring && prayerDate.getTime() > now + 2000) {
+        if (state.alertDuring && prayerDate.getTime() > now + minLeadMs) {
+          const copy = buildPrayerNotification({
+            lang,
+            phase: 'during',
+            prayerKey: p.key,
+            timeLabel,
+            dateKey,
+          });
           alarms.push({
             id: nextId++,
-            title: `UltraMuslim — ${p.label}`,
-            body: `It is now time for ${p.label} (${timeLabel}).`,
+            title: copy.title,
+            body: copy.body,
             atMs: prayerDate.getTime(),
             soundType: getSoundType(p.key, 'during'),
+            dedupKey: `${dateKey}_${p.key}_during`,
           });
         }
       });
 
-      // 2. Uncompleted Salah reminders (30, 20, 10 min before the next prayer time)
+      // 2. Uncompleted Salah reminders (30, 20, 10 min before next prayer)
       if (state.uncompletedReminders) {
         SALAH_END_BOUNDARIES.forEach(({ prayerKey, nextKey, nextDayOffset }) => {
           if (!state.remindersEnabled[prayerKey] || tracker[prayerKey]) return;
@@ -131,23 +197,48 @@ export async function scheduleNativePrayerNotifications() {
 
           const startDate = parseTimeToDate(startStr, offsetDays);
           const endDate = parseTimeToDate(endStr, offsetDays + nextDayOffset);
-          const prayerLabel = getLabel(prayerKey);
-          const nextLabel = getLabel(nextKey);
           const endLabel = format12Hour(endStr);
 
           UNCOMPLETED_REMINDER_MINUTES.forEach((minsLeft) => {
             const alertMs = endDate.getTime() - minsLeft * 60000;
-            if (alertMs > now + 2000 && alertMs > startDate.getTime()) {
+            if (alertMs > now + minLeadMs && alertMs > startDate.getTime()) {
+              const copy = buildPrayerNotification({
+                lang,
+                phase: 'uncompleted',
+                prayerKey,
+                nextKey,
+                mins: minsLeft,
+                timeLabel: endLabel,
+                dateKey,
+              });
               alarms.push({
                 id: nextId++,
-                title: `Complete ${prayerLabel}`,
-                body: `${prayerLabel} is not yet completed — ${minsLeft} min left before ${nextLabel} (${endLabel}).`,
+                title: copy.title,
+                body: copy.body,
                 atMs: alertMs,
                 soundType: 'normal',
+                dedupKey: `${dateKey}_${prayerKey}_uncompleted_${minsLeft}`,
               });
             }
           });
         });
+      }
+
+      // 3. Optional Daily Hadith Notification
+      if (state.dailyHadithNotif && state.dailyHadithTime) {
+        const hadithDate = parseTimeToDate(state.dailyHadithTime, offsetDays);
+        if (hadithDate.getTime() > now + minLeadMs) {
+          const item = getDailyReflectionForDayOffset(offsetDays);
+          const copy = buildDailyHadithNotification(item, lang, dateKey);
+          alarms.push({
+            id: nextId++,
+            title: copy.title,
+            body: copy.body,
+            atMs: hadithDate.getTime(),
+            soundType: 'normal',
+            dedupKey: `${dateKey}_daily_hadith`,
+          });
+        }
       }
     });
 
