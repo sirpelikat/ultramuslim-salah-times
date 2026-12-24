@@ -23,18 +23,13 @@ public class MainActivity extends BridgeActivity {
         handleNotificationStopIntent(intent);
     }
 
-    /**
-     * When the user pulls down the notification bar while the app is open,
-     * the activity loses window focus while the screen remains interactive —
-     * stop any actively ringing Adhan immediately.
-     */
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus && SalahAlarmReceiver.isPlaying()) {
+        if (!hasFocus && SalahAudioService.isPlaying()) {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (pm == null || pm.isInteractive()) {
-                SalahAlarmReceiver.stopPlaybackAndClear(this);
+                SalahAudioService.stopService(this);
             }
         }
     }
@@ -42,7 +37,7 @@ public class MainActivity extends BridgeActivity {
     private void handleNotificationStopIntent(Intent intent) {
         if (intent != null && intent.getBooleanExtra(SalahAlarmReceiver.EXTRA_STOP_ADHAN, false)) {
             int notifId = intent.getIntExtra(SalahAlarmReceiver.EXTRA_NOTIF_ID, -1);
-            SalahAlarmReceiver.stopPlayback();
+            SalahAudioService.stopService(this);
             if (notifId != -1) {
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(notifId);
