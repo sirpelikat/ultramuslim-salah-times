@@ -61,6 +61,7 @@ export function switchMobileTab(tabName) {
 
   els['tab-today'].classList.toggle('hidden', tabName !== 'today');
   els['section-prayers'].classList.toggle('hidden', tabName !== 'today');
+  els['section-reflections']?.classList.toggle('hidden', tabName !== 'today');
   els['tab-qibla'].classList.toggle('hidden', tabName !== 'qibla');
   els['tab-settings'].classList.toggle('hidden', tabName !== 'settings');
 
@@ -69,6 +70,7 @@ export function switchMobileTab(tabName) {
     if (tabName === 'today') {
       animateTabPanelIn(els['tab-today'], dir);
       animateTabPanelIn(els['section-prayers'], dir);
+      animateTabPanelIn(els['section-reflections'], dir);
     } else if (tabName === 'qibla') {
       animateTabPanelIn(els['tab-qibla'], dir);
     } else if (tabName === 'settings') {
@@ -95,6 +97,7 @@ export function syncResponsiveVisibility() {
   if (window.innerWidth >= 1024) {
     els['tab-today'].classList.remove('hidden');
     els['section-prayers'].classList.remove('hidden');
+    els['section-reflections']?.classList.remove('hidden');
     els['tab-qibla'].classList.remove('hidden');
     els['tab-settings'].classList.remove('hidden');
   } else {

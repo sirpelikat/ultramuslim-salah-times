@@ -105,25 +105,121 @@
     <!-- Responsive Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-      <!-- Daily Prayer Times & Tracker -->
-      <section id="section-prayers" class="widget-card lg:col-span-2 bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 class="type-heading text-lg font-bold text-emerald-950 dark:text-ivory">Today's Prayer Times</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Check off prayers &amp; toggle bell reminders</p>
+      <!-- Left Column: Daily Prayer Times & Daily Hadith / Reflection -->
+      <div class="lg:col-span-2 space-y-5">
+        <!-- Daily Prayer Times & Tracker -->
+        <section id="section-prayers" class="widget-card bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="type-heading text-lg font-bold text-emerald-950 dark:text-ivory">Today's Prayer Times</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Check off prayers &amp; toggle bell reminders</p>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+              <span class="text-xs font-medium text-emerald-800 dark:text-emerald-300">Completed:</span>
+              <span id="trackerSummary" class="text-xs font-extrabold text-emerald-900 dark:text-goldSoft tabular-nums">0 / 5</span>
+            </div>
           </div>
-          <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
-            <span class="text-xs font-medium text-emerald-800 dark:text-emerald-300">Completed:</span>
-            <span id="trackerSummary" class="text-xs font-extrabold text-emerald-900 dark:text-goldSoft tabular-nums">0 / 5</span>
+
+          <div class="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-slate-800 mb-4 overflow-hidden">
+            <div id="trackerProgressBar" class="progress-fill w-full h-full rounded-full bg-emerald-600 dark:bg-goldWarm" style="transform: scaleX(0);"></div>
           </div>
-        </div>
 
-        <div class="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-slate-800 mb-4 overflow-hidden">
-          <div id="trackerProgressBar" class="progress-fill w-full h-full rounded-full bg-emerald-600 dark:bg-goldWarm" style="transform: scaleX(0);"></div>
-        </div>
+          <div id="prayerListContainer" class="space-y-2.5"></div>
+        </section>
 
-        <div id="prayerListContainer" class="space-y-2.5"></div>
-      </section>
+        <!-- Personalised Daily Hadith, Quran & Dua Card -->
+        <section id="section-reflections" class="widget-card bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="reflectionHeading" class="type-heading text-base sm:text-lg font-bold text-emerald-950 dark:text-ivory">Hadis &amp; Renungan Harian</h3>
+              <span id="reflectionSourceBadge" class="inline-block text-[11px] font-medium text-emerald-700/80 dark:text-goldSoft/80">hadis.my API</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="langToggleBtn" type="button" class="pressable min-w-[40px] min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-bold text-emerald-900 dark:text-goldSoft" title="Switch Language (BM / EN)">
+                BM
+              </button>
+              <button id="savedReflectionsBtn" type="button" class="pressable min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold text-emerald-900 dark:text-goldSoft flex items-center gap-1" title="View Saved Reflections">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/>
+                </svg>
+                <span id="savedReflectionsCount" class="tabular-nums">0</span>
+              </button>
+              <button id="togglePersonaliseBtn" type="button" class="pressable min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold text-emerald-900 dark:text-goldSoft flex items-center gap-1" title="Personalise Topics &amp; Search">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>Filter</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Personalise & Live Hadis Search Panel -->
+          <div id="reflectionPersonalisePanel" class="hidden rounded-2xl bg-ivory/80 dark:bg-midnight/70 border border-emerald-900/10 dark:border-midnightBorder p-3.5 space-y-3.5">
+            <form id="hadisSearchForm" class="flex gap-2">
+              <input id="hadisSearchInput" type="text" placeholder="Cari hadis (cth: solat, sabar, doa)..." class="flex-1 min-h-[40px] rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm" />
+              <button type="submit" class="pressable min-h-[40px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm text-white dark:text-midnight text-xs font-semibold">
+                Cari
+              </button>
+              <button id="clearHadisSearchBtn" type="button" class="pressable min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder text-xs text-slate-500" title="Clear Search">
+                ✕
+              </button>
+            </form>
+            <p id="hadisSearchStatus" class="hidden text-[11px] font-medium text-emerald-700 dark:text-goldSoft"></p>
+
+            <div>
+              <label for="hadisCollectionSelect" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Koleksi Kitab (service.hadis.my)</label>
+              <select id="hadisCollectionSelect" class="w-full min-h-[40px] rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm"></select>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Topik Pilihan / Topics</p>
+              <div id="reflectionTopicsGrid" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" value="hadith" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Hadis</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" value="ayah" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Al-Quran</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" value="dua" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Doa</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer ml-auto">
+                <input id="showArabicCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Arab</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Active Reflection Display -->
+          <div id="reflectionBody" class="rounded-2xl bg-ivory/60 dark:bg-midnight/50 border border-emerald-900/10 dark:border-midnightBorder p-4"></div>
+
+          <!-- Action Controls -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="nextReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight text-xs font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>Next</span>
+            </button>
+            <button id="bookmarkReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-1.5">
+              <span>Save</span>
+            </button>
+            <button id="shareReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-ivory hover:bg-emerald-50 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </section>
+      </div>
 
       <!-- Right Column / Mobile Tabs -->
       <aside class="space-y-5">
@@ -299,6 +395,20 @@
               <input id="uncompletedReminderCheckbox" type="checkbox" class="w-5 h-5 rounded accent-emerald-700 dark:accent-goldWarm cursor-pointer shrink-0" />
             </label>
 
+            <div class="rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 space-y-2">
+              <label for="dailyHadithNotifCheckbox" class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                <div>
+                  <span class="block text-sm font-medium text-emerald-950 dark:text-ivory">Daily Hadith reminder</span>
+                  <span class="block text-[11px] text-slate-500 dark:text-slate-400">Friendly daily notification with a Hadith reflection</span>
+                </div>
+                <input id="dailyHadithNotifCheckbox" type="checkbox" class="w-5 h-5 rounded accent-emerald-700 dark:accent-goldWarm cursor-pointer shrink-0" />
+              </label>
+              <div id="dailyHadithTimeRow" class="hidden flex items-center justify-between gap-2 pt-1 border-t border-emerald-900/10 dark:border-midnightBorder">
+                <label for="dailyHadithTimeInput" class="text-xs font-medium text-slate-500 dark:text-slate-400">Reminder time</label>
+                <input id="dailyHadithTimeInput" type="time" value="08:00" class="min-h-[38px] rounded-lg bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder px-2.5 py-1 text-xs font-semibold tabular-nums" />
+              </div>
+            </div>
+
             <p id="reminderSummaryText" class="text-[11px] font-medium text-emerald-800 dark:text-goldSoft/90 px-0.5"></p>
 
             <div>
@@ -320,6 +430,50 @@
 
             <button id="testSubuhBtn" class="pressable hover-lift w-full min-h-[44px] px-3 py-2 rounded-xl bg-ivory hover:bg-emerald-50 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold">
               Preview Subuh (Fajr) Adhan
+            </button>
+          </div>
+
+          <!-- Android Device Permissions & On-Time Reliability Checklist (APK Only) -->
+          <div id="androidReliabilityCard" class="hidden widget-card bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-3">
+            <div>
+              <h3 class="type-heading text-base font-bold text-emerald-950 dark:text-ivory">Adhan Reliability &amp; Permissions</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Prevent delayed Adhan and enable lock-screen wake on Android</p>
+            </div>
+
+            <button id="relExactAlarmBtn" type="button" class="pressable hover-lift w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-left">
+              <div>
+                <span class="block text-xs font-semibold text-emerald-950 dark:text-ivory">Exact Alarms &amp; Reminders</span>
+                <span class="block text-[11px] text-slate-500 dark:text-slate-400">Fires Adhan at the exact second</span>
+              </div>
+              <span id="relExactAlarmBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Check</span>
+            </button>
+
+            <button id="relFullScreenBtn" type="button" class="pressable hover-lift w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-left">
+              <div>
+                <span class="block text-xs font-semibold text-emerald-950 dark:text-ivory">Lock-Screen Wake Alert</span>
+                <span class="block text-[11px] text-slate-500 dark:text-slate-400">Turn on screen when phone is locked</span>
+              </div>
+              <span id="relFullScreenBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Check</span>
+            </button>
+
+            <button id="relBatteryBtn" type="button" class="pressable hover-lift w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-left">
+              <div>
+                <span class="block text-xs font-semibold text-emerald-950 dark:text-ivory">Unrestricted Battery</span>
+                <span class="block text-[11px] text-slate-500 dark:text-slate-400">Stop Doze mode from delaying Adhan</span>
+              </div>
+              <span id="relBatteryBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Check</span>
+            </button>
+
+            <button id="relAutoStartBtn" type="button" class="pressable hover-lift w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-left">
+              <div>
+                <span class="block text-xs font-semibold text-emerald-950 dark:text-ivory">Auto-Start &amp; Background</span>
+                <span id="relOemLabel" class="block text-[11px] text-slate-500 dark:text-slate-400">Enable Auto-Start &amp; Show on Lock Screen</span>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Open</span>
+            </button>
+
+            <button id="resetAlarmsBtn" type="button" class="pressable hover-lift w-full min-h-[42px] py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold">
+              Reset &amp; Reschedule All Alerts
             </button>
           </div>
 

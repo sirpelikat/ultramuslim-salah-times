@@ -6,11 +6,20 @@ import {
   SALAH_END_BOUNDARIES,
   UNCOMPLETED_REMINDER_MINUTES,
 } from './data/constants.js';
+import { CURATED_DAILY_CONTENT } from './data/dailyContent.js';
+import { buildDailyHadithNotification, buildPrayerNotification } from './data/notificationMessages.js';
 import { reverseGeocode, searchCity } from './services/locationApi.js';
 import { fetchPrayerTimes } from './services/prayerApi.js';
 import {
+  getAndroidReliabilityStatus,
+  isNativeAndroid,
   isNativePlatform,
+  openAndroidAutoStartSettings,
+  openAndroidBatterySettings,
+  openAndroidExactAlarmSettings,
+  openAndroidFullScreenSettings,
   requestNativeNotificationPermission,
+  resetAndRescheduleAlarms,
   scheduleNativePrayerNotifications,
   stopNativeAlarmSound,
 } from './services/nativeNotifications.js';
@@ -26,6 +35,7 @@ import {
 import { animateReveal, animateWidgetsIn } from './ui/motion.js';
 import { getTrackerData, renderPrayerList, togglePrayerBell, toggleTrackerPrayer } from './ui/prayersView.js';
 import { enableLiveCompass, refreshCompass, requestQiblaGpsLocation, updateQibla } from './ui/qiblaView.js';
+import { initReflectionView } from './ui/reflectionView.js';
 import {
   applyMuteIcon,
   applyTheme,
@@ -40,6 +50,31 @@ import { format12Hour, formatCountdown, getNextPrayerInfo, getTodayKey, parseTim
 
 const BEFORE_PRESETS = [0, 5, 10, 15, 20, 30];
 
+function persistTriggeredToday(todayKey) {
+  storage.setJSON('um_triggered_today', { date: todayKey, map: state.triggeredToday });
+}
+
+function setReliabilityPill(el, ok) {
+  if (!el) return;
+  el.textContent = ok ? 'OK' : 'Enable';
+  el.className = ok
+    ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
+    : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300';
+}
+
+async function refreshAndroidReliabilityUI() {
+  if (!isNativeAndroid() || !els.androidReliabilityCard) return;
+  els.androidReliabilityCard.classList.remove('hidden');
+  const status = await getAndroidReliabilityStatus();
+  if (!status) return;
+  setReliabilityPill(els.relExactAlarmBadge, !!status.exactAlarmAllowed);
+  setReliabilityPill(els.relFullScreenBadge, !!status.fullScreenAllowed);
+  setReliabilityPill(els.relBatteryBadge, !!status.batteryUnrestricted);
+  if (els.relOemLabel && status.manufacturer) {
+    els.relOemLabel.textContent = `${status.manufacturer}: Enable Auto-Start & Show on Lock Screen`;
+  }
+}
+
 function syncReminderControlsUI() {
   const before = state.alertBeforeMinutes;
   const isPreset = BEFORE_PRESETS.includes(before);
@@ -52,19 +87,34 @@ function syncReminderControlsUI() {
   if (els.uncompletedReminderCheckbox) {
     els.uncompletedReminderCheckbox.checked = state.uncompletedReminders;
   }
+  if (els.dailyHadithNotifCheckbox) {
+    els.dailyHadithNotifCheckbox.checked = state.dailyHadithNotif;
+  }
+  if (els.dailyHadithTimeRow) {
+    els.dailyHadithTimeRow.classList.toggle('hidden', !state.dailyHadithNotif);
+  }
+  if (els.dailyHadithTimeInput) {
+    els.dailyHadithTimeInput.value = state.dailyHadithTime || '08:00';
+  }
 
   const parts = [];
   if (before > 0) parts.push(`${before} min before`);
   if (state.alertDuring) parts.push('at prayer time');
   if (state.uncompletedReminders) parts.push('30/20/10m if uncompleted');
+  if (state.dailyHadithNotif) parts.push(`Hadith @ ${state.dailyHadithTime}`);
   els.reminderSummaryText.textContent = parts.length
     ? `Active schedule: ${parts.join(' • ')}.`
     : 'No alert timing selected — turn on an option above.';
 }
 
 function checkReminders(now) {
+  // Single source of truth on Android APK: AlarmManager + SalahAudioService owns all
+  // scheduled alerts so turning off an Adhan early can NEVER trigger a second Adhan.
+  if (isNativeAndroid()) return;
   if (!state.timings) return;
+
   const todayKey = getTodayKey(now);
+  const lang = state.contentLang || 'bm';
 
   PRAYERS_META.forEach(p => {
     if (!state.remindersEnabled[p.key]) return;
@@ -78,12 +128,9 @@ function checkReminders(now) {
         const diff = now.getTime() - (prayerDate.getTime() - beforeMins * 60 * 1000);
         if (diff >= 0 && diff < 10000) {
           state.triggeredToday[beforeId] = true;
-          const unit = beforeMins === 1 ? 'minute' : 'minutes';
-          triggerPrayerAlert(
-            `UltraMuslim — ${p.label}`,
-            `${p.label} is in ${beforeMins} ${unit} (${timeLabel}).`,
-            { prayerKey: p.key, phase: 'before' }
-          );
+          persistTriggeredToday(todayKey);
+          const copy = buildPrayerNotification({ lang, phase: 'before', prayerKey: p.key, mins: beforeMins, timeLabel, dateKey: todayKey });
+          triggerPrayerAlert(copy.title, copy.body, { prayerKey: p.key, phase: 'before' });
         }
       }
     }
@@ -94,11 +141,9 @@ function checkReminders(now) {
         const diff = now.getTime() - prayerDate.getTime();
         if (diff >= 0 && diff < 10000) {
           state.triggeredToday[duringId] = true;
-          triggerPrayerAlert(
-            `UltraMuslim — ${p.label}`,
-            `It is now time for ${p.label} (${timeLabel}).`,
-            { prayerKey: p.key, phase: 'during' }
-          );
+          persistTriggeredToday(todayKey);
+          const copy = buildPrayerNotification({ lang, phase: 'during', prayerKey: p.key, timeLabel, dateKey: todayKey });
+          triggerPrayerAlert(copy.title, copy.body, { prayerKey: p.key, phase: 'during' });
         }
       }
     }
@@ -117,10 +162,6 @@ function checkReminders(now) {
       const endDate = parseTimeToDate(endStr, nextDayOffset);
       if (now < startDate || now >= endDate) return;
 
-      const prayerMeta = PRAYERS_META.find((p) => p.key === prayerKey);
-      const nextMeta = PRAYERS_META.find((p) => p.key === nextKey);
-      const prayerLabel = prayerMeta ? prayerMeta.label : prayerKey;
-      const nextLabel = nextMeta ? nextMeta.label : nextKey;
       const nextTimeLabel = format12Hour(endStr);
 
       UNCOMPLETED_REMINDER_MINUTES.forEach((minsLeft) => {
@@ -129,14 +170,29 @@ function checkReminders(now) {
         const diff = now.getTime() - (endDate.getTime() - minsLeft * 60 * 1000);
         if (diff >= 0 && diff < 10000) {
           state.triggeredToday[alertId] = true;
-          triggerPrayerAlert(
-            `Complete ${prayerLabel}`,
-            `${prayerLabel} is not yet completed — ${minsLeft} min left before ${nextLabel} (${nextTimeLabel}).`,
-            { prayerKey, phase: 'uncompleted' }
-          );
+          persistTriggeredToday(todayKey);
+          const copy = buildPrayerNotification({ lang, phase: 'uncompleted', prayerKey, nextKey, mins: minsLeft, timeLabel: nextTimeLabel, dateKey: todayKey });
+          triggerPrayerAlert(copy.title, copy.body, { prayerKey, phase: 'uncompleted' });
         }
       });
     });
+  }
+
+  // Optional Daily Hadith reminder (Web/PWA)
+  if (state.dailyHadithNotif && state.dailyHadithTime) {
+    const hadithId = `${todayKey}_daily_hadith_${state.dailyHadithTime}`;
+    if (!state.triggeredToday[hadithId]) {
+      const hadithDate = parseTimeToDate(state.dailyHadithTime, 0);
+      const diff = now.getTime() - hadithDate.getTime();
+      if (diff >= 0 && diff < 10000) {
+        state.triggeredToday[hadithId] = true;
+        persistTriggeredToday(todayKey);
+        const seed = now.getFullYear() * 1000 + (now.getMonth() + 1) * 40 + now.getDate();
+        const item = CURATED_DAILY_CONTENT[seed % CURATED_DAILY_CONTENT.length];
+        const copy = buildDailyHadithNotification(item, lang, todayKey);
+        triggerPrayerAlert(copy.title, copy.body, { prayerKey: '', phase: 'before' });
+      }
+    }
   }
 }
 
@@ -210,6 +266,19 @@ function init() {
   els.alertSoundSelect.value = state.alertSound;
   els.calcMethodSelect.value = state.method;
   els.asrSchoolSelect.value = state.school;
+
+  // Daily Hadith & Reflection personalisation card (service.hadis.my + verified offline)
+  initReflectionView();
+
+  // Android permissions & reliability panel (APK only)
+  refreshAndroidReliabilityUI();
+  window.addEventListener('focus', refreshAndroidReliabilityUI);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      updateNotifStatusBadge();
+      refreshAndroidReliabilityUI();
+    }
+  });
 
   // Staggered entrance for dashboard widgets
   animateWidgetsIn(document.querySelectorAll('.widget-card'));
@@ -335,6 +404,31 @@ function init() {
     scheduleNativePrayerNotifications();
   });
 
+  els.dailyHadithNotifCheckbox?.addEventListener('change', (e) => {
+    state.dailyHadithNotif = e.target.checked;
+    storage.set('um_daily_hadith_notif', state.dailyHadithNotif);
+    syncReminderControlsUI();
+    scheduleNativePrayerNotifications();
+  });
+
+  els.dailyHadithTimeInput?.addEventListener('change', (e) => {
+    state.dailyHadithTime = e.target.value || '08:00';
+    storage.set('um_daily_hadith_time', state.dailyHadithTime);
+    syncReminderControlsUI();
+    scheduleNativePrayerNotifications();
+  });
+
+  // Android Device Permissions & Reliability Buttons
+  els.relExactAlarmBtn?.addEventListener('click', openAndroidExactAlarmSettings);
+  els.relFullScreenBtn?.addEventListener('click', openAndroidFullScreenSettings);
+  els.relBatteryBtn?.addEventListener('click', openAndroidBatterySettings);
+  els.relAutoStartBtn?.addEventListener('click', openAndroidAutoStartSettings);
+  els.resetAlarmsBtn?.addEventListener('click', async () => {
+    await resetAndRescheduleAlarms();
+    await refreshAndroidReliabilityUI();
+    showToast('Alerts Reset', 'All prayer alarms have been refreshed and rescheduled.');
+  });
+
   els.alertSoundSelect.addEventListener('change', (e) => {
     state.alertSound = e.target.value;
     storage.set('um_alert_sound', state.alertSound);
@@ -374,20 +468,27 @@ function init() {
   });
 
   els.testReminderBtn.addEventListener('click', () => {
-    const isAdhan = state.alertSound === 'adhan';
-    triggerPrayerAlert(
-      isAdhan ? 'UltraMuslim — Dhuhr Adhan' : 'UltraMuslim — Prayer Alert',
-      isAdhan ? 'Previewing standard prayer time Adhan.' : 'Previewing normal notification sound.',
-      { prayerKey: 'Dhuhr', phase: 'during' }
-    );
+    const lang = state.contentLang || 'bm';
+    const copy = buildPrayerNotification({
+      lang,
+      phase: 'during',
+      prayerKey: 'Dhuhr',
+      timeLabel: format12Hour(state.timings?.Dhuhr || '13:15'),
+      dateKey: getTodayKey(),
+    });
+    triggerPrayerAlert(copy.title, copy.body, { prayerKey: 'Dhuhr', phase: 'during' });
   });
 
   els.testSubuhBtn.addEventListener('click', () => {
-    triggerPrayerAlert(
-      'UltraMuslim — Subuh (Fajr) Adhan',
-      'Previewing distinct Subuh dawn Adhan alert.',
-      { prayerKey: 'Fajr', phase: 'during' }
-    );
+    const lang = state.contentLang || 'bm';
+    const copy = buildPrayerNotification({
+      lang,
+      phase: 'during',
+      prayerKey: 'Fajr',
+      timeLabel: format12Hour(state.timings?.Fajr || '05:55'),
+      dateKey: getTodayKey(),
+    });
+    triggerPrayerAlert(copy.title, copy.body, { prayerKey: 'Fajr', phase: 'during' });
   });
 
   els.dismissToastBtn.addEventListener('click', () => hideToast());
