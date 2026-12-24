@@ -51,6 +51,21 @@
   <!-- Main Content -->
   <main class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-5">
 
+    <!-- Desktop Page Switcher (hidden on mobile where bottom nav handles all 4 pages) -->
+    <div class="hidden lg:flex items-center justify-center">
+      <div class="inline-flex items-center p-1 rounded-2xl bg-white/90 dark:bg-midnightCard/90 border border-emerald-900/10 dark:border-midnightBorder shadow-sm gap-1">
+        <button data-desktop-page="today" type="button" class="desktop-page-btn pressable px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 dark:bg-goldWarm text-white dark:text-midnight shadow-sm">
+          Salah &amp; Qibla
+        </button>
+        <button data-desktop-page="hadith" type="button" class="desktop-page-btn pressable px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover-surface">
+          Hadis &amp; Renungan
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Salah / Qibla / Settings View -->
+    <div id="page-dashboard" class="space-y-5">
+
     <!-- TAB 1 (Mobile) / TOP + LEFT (Desktop): TODAY / SALAH -->
     <div id="tab-today" class="tab-panel space-y-5 lg:block">
       <section class="widget-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 dark:from-midnightCard dark:via-[#172342] dark:to-[#0f172a] text-white p-5 sm:p-7 shadow-xl border border-emerald-700/30 dark:border-goldWarm/20">
@@ -105,121 +120,25 @@
     <!-- Responsive Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-      <!-- Left Column: Daily Prayer Times & Daily Hadith / Reflection -->
-      <div class="lg:col-span-2 space-y-5">
-        <!-- Daily Prayer Times & Tracker -->
-        <section id="section-prayers" class="widget-card bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 class="type-heading text-lg font-bold text-emerald-950 dark:text-ivory">Today's Prayer Times</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Check off prayers &amp; toggle bell reminders</p>
-            </div>
-            <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
-              <span class="text-xs font-medium text-emerald-800 dark:text-emerald-300">Completed:</span>
-              <span id="trackerSummary" class="text-xs font-extrabold text-emerald-900 dark:text-goldSoft tabular-nums">0 / 5</span>
-            </div>
+      <!-- Daily Prayer Times & Tracker -->
+      <section id="section-prayers" class="widget-card lg:col-span-2 bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="type-heading text-lg font-bold text-emerald-950 dark:text-ivory">Today's Prayer Times</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Check off prayers &amp; toggle bell reminders</p>
           </div>
-
-          <div class="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-slate-800 mb-4 overflow-hidden">
-            <div id="trackerProgressBar" class="progress-fill w-full h-full rounded-full bg-emerald-600 dark:bg-goldWarm" style="transform: scaleX(0);"></div>
+          <div class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50">
+            <span class="text-xs font-medium text-emerald-800 dark:text-emerald-300">Completed:</span>
+            <span id="trackerSummary" class="text-xs font-extrabold text-emerald-900 dark:text-goldSoft tabular-nums">0 / 5</span>
           </div>
+        </div>
 
-          <div id="prayerListContainer" class="space-y-2.5"></div>
-        </section>
+        <div class="w-full h-1.5 rounded-full bg-emerald-100 dark:bg-slate-800 mb-4 overflow-hidden">
+          <div id="trackerProgressBar" class="progress-fill w-full h-full rounded-full bg-emerald-600 dark:bg-goldWarm" style="transform: scaleX(0);"></div>
+        </div>
 
-        <!-- Personalised Daily Hadith, Quran & Dua Card -->
-        <section id="section-reflections" class="widget-card bg-white dark:bg-midnightCard rounded-3xl p-4 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 id="reflectionHeading" class="type-heading text-base sm:text-lg font-bold text-emerald-950 dark:text-ivory">Hadis &amp; Renungan Harian</h3>
-              <span id="reflectionSourceBadge" class="inline-block text-[11px] font-medium text-emerald-700/80 dark:text-goldSoft/80">hadis.my API</span>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-              <button id="langToggleBtn" type="button" class="pressable min-w-[40px] min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-bold text-emerald-900 dark:text-goldSoft" title="Switch Language (BM / EN)">
-                BM
-              </button>
-              <button id="savedReflectionsBtn" type="button" class="pressable min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold text-emerald-900 dark:text-goldSoft flex items-center gap-1" title="View Saved Reflections">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/>
-                </svg>
-                <span id="savedReflectionsCount" class="tabular-nums">0</span>
-              </button>
-              <button id="togglePersonaliseBtn" type="button" class="pressable min-h-[36px] px-2.5 rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold text-emerald-900 dark:text-goldSoft flex items-center gap-1" title="Personalise Topics &amp; Search">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                </svg>
-                <span>Filter</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Collapsible Personalise & Live Hadis Search Panel -->
-          <div id="reflectionPersonalisePanel" class="hidden rounded-2xl bg-ivory/80 dark:bg-midnight/70 border border-emerald-900/10 dark:border-midnightBorder p-3.5 space-y-3.5">
-            <form id="hadisSearchForm" class="flex gap-2">
-              <input id="hadisSearchInput" type="text" placeholder="Cari hadis (cth: solat, sabar, doa)..." class="flex-1 min-h-[40px] rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm" />
-              <button type="submit" class="pressable min-h-[40px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm text-white dark:text-midnight text-xs font-semibold">
-                Cari
-              </button>
-              <button id="clearHadisSearchBtn" type="button" class="pressable min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder text-xs text-slate-500" title="Clear Search">
-                ✕
-              </button>
-            </form>
-            <p id="hadisSearchStatus" class="hidden text-[11px] font-medium text-emerald-700 dark:text-goldSoft"></p>
-
-            <div>
-              <label for="hadisCollectionSelect" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Koleksi Kitab (service.hadis.my)</label>
-              <select id="hadisCollectionSelect" class="w-full min-h-[40px] rounded-xl bg-white dark:bg-midnightCard border border-emerald-900/15 dark:border-midnightBorder px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm"></select>
-            </div>
-
-            <div>
-              <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Topik Pilihan / Topics</p>
-              <div id="reflectionTopicsGrid" class="flex flex-wrap gap-1.5"></div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" value="hadith" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
-                <span>Hadis</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" value="ayah" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
-                <span>Al-Quran</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" value="dua" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
-                <span>Doa</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer ml-auto">
-                <input id="showArabicCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
-                <span>Arab</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Active Reflection Display -->
-          <div id="reflectionBody" class="rounded-2xl bg-ivory/60 dark:bg-midnight/50 border border-emerald-900/10 dark:border-midnightBorder p-4"></div>
-
-          <!-- Action Controls -->
-          <div class="grid grid-cols-3 gap-2">
-            <button id="nextReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight text-xs font-semibold flex items-center justify-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>Next</span>
-            </button>
-            <button id="bookmarkReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-1.5">
-              <span>Save</span>
-            </button>
-            <button id="shareReflectionBtn" type="button" class="pressable hover-lift min-h-[42px] px-3 py-2 rounded-xl bg-ivory hover:bg-emerald-50 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-900/15 dark:border-midnightBorder text-xs font-semibold flex items-center justify-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
-              </svg>
-              <span>Share</span>
-            </button>
-          </div>
-        </section>
-      </div>
+        <div id="prayerListContainer" class="space-y-2.5"></div>
+      </section>
 
       <!-- Right Column / Mobile Tabs -->
       <aside class="space-y-5">
@@ -518,16 +437,118 @@
 
       </aside>
     </div>
+    </div> <!-- /#page-dashboard -->
+
+    <!-- DEDICATED PAGE: HADIS & RENUNGAN HARIAN -->
+    <section id="tab-hadith" class="hidden space-y-5">
+      <!-- Page Hero Banner with Live Search -->
+      <div class="widget-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 dark:from-midnightCard dark:via-[#172342] dark:to-[#0f172a] text-white p-5 sm:p-7 shadow-xl border border-emerald-700/30 dark:border-goldWarm/20 space-y-4">
+        <div class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-goldWarm/15 blur-3xl"></div>
+        <div class="relative z-10 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span id="reflectionSourceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-emerald-100 border border-white/15 mb-2">hadis.my API</span>
+            <h2 id="reflectionHeading" class="type-heading text-2xl sm:text-3xl font-extrabold text-white">Hadis &amp; Renungan Harian</h2>
+            <p class="text-xs sm:text-sm text-emerald-100/80 mt-1">Koleksi hadis sahih, ayat Al-Quran &amp; doa pilihan harian anda</p>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="langToggleBtn" type="button" class="pressable min-w-[44px] min-h-[40px] px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white" title="Switch Language (BM / EN)">
+              BM
+            </button>
+            <button id="savedReflectionsBtn" type="button" class="pressable min-h-[40px] px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold text-white flex items-center gap-1.5" title="View Saved Reflections">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/>
+              </svg>
+              <span id="savedReflectionsCount" class="tabular-nums">0</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="hadisSearchForm" class="relative z-10 flex gap-2">
+          <input id="hadisSearchInput" type="text" placeholder="Cari hadis dalam Melayu, Arab atau Indonesia (cth: solat, sabar, doa)..." class="flex-1 min-h-[44px] rounded-xl bg-white/95 dark:bg-midnight/90 text-slate-900 dark:text-ivory placeholder:text-slate-400 border border-white/20 px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-goldWarm" />
+          <button type="submit" class="pressable min-h-[44px] px-4 rounded-xl bg-goldWarm hover:bg-goldSoft text-midnight text-xs sm:text-sm font-bold shadow-sm">
+            Cari
+          </button>
+          <button id="clearHadisSearchBtn" type="button" class="pressable min-h-[44px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/15" title="Clear Search">
+            ✕
+          </button>
+        </form>
+        <p id="hadisSearchStatus" class="hidden relative z-10 text-xs font-medium text-goldSoft"></p>
+      </div>
+
+      <!-- Two-column layout on desktop, stacked cleanly on mobile -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Active Hadith / Reflection Reader -->
+        <div class="widget-card lg:col-span-2 bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
+          <div id="reflectionBody" class="rounded-2xl bg-ivory/70 dark:bg-midnight/60 border border-emerald-900/10 dark:border-midnightBorder p-4 sm:p-6"></div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <button id="nextReflectionBtn" type="button" class="pressable hover-lift min-h-[44px] px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-goldWarm dark:hover:bg-goldSoft text-white dark:text-midnight text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>Next</span>
+            </button>
+            <button id="bookmarkReflectionBtn" type="button" class="pressable hover-lift min-h-[44px] px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-200 dark:border-midnightBorder text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+              <span>Save</span>
+            </button>
+            <button id="shareReflectionBtn" type="button" class="pressable hover-lift min-h-[44px] px-3 py-2.5 rounded-xl bg-ivory hover:bg-emerald-50 dark:bg-midnight dark:hover:bg-slate-800 text-emerald-900 dark:text-goldSoft border border-emerald-900/15 dark:border-midnightBorder text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Personalisation & Kitab Controls -->
+        <div id="reflectionPersonalisePanel" class="widget-card bg-white dark:bg-midnightCard rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-900/10 dark:border-midnightBorder space-y-4">
+          <h3 class="type-heading text-base font-bold text-emerald-950 dark:text-ivory">Personalise Feed</h3>
+
+          <div>
+            <label for="hadisCollectionSelect" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Koleksi Kitab (9 Kitab Utama)</label>
+            <select id="hadisCollectionSelect" class="w-full min-h-[44px] rounded-xl bg-ivory dark:bg-midnight border border-emerald-900/15 dark:border-midnightBorder px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:focus:ring-goldWarm"></select>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Topik Pilihan / Topics</p>
+            <div id="reflectionTopicsGrid" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="pt-2 border-t border-emerald-900/10 dark:border-midnightBorder space-y-2">
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Jenis Kandungan &amp; Paparan</p>
+            <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+              <label class="inline-flex items-center gap-1.5 min-h-[36px] cursor-pointer">
+                <input type="checkbox" value="hadith" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Hadis</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 min-h-[36px] cursor-pointer">
+                <input type="checkbox" value="ayah" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Al-Quran</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 min-h-[36px] cursor-pointer">
+                <input type="checkbox" value="dua" class="reflection-type-cb w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Doa</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 min-h-[36px] cursor-pointer ml-auto">
+                <input id="showArabicCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-700 dark:accent-goldWarm" checked />
+                <span>Teks Arab</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <footer class="pt-4 pb-2 text-center text-xs text-slate-400 dark:text-slate-500">
       UltraMuslim — Salah Times &amp; Qibla Companion
     </footer>
   </main>
 
-  <!-- Translucent Mobile Bottom Navigation Bar -->
+  <!-- Translucent Mobile Bottom Navigation Bar (4 Pages) -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 pb-safe chrome-bottom-nav">
-    <div class="relative max-w-md mx-auto grid grid-cols-3 h-16">
-      <div id="mobileNavIndicator" class="nav-indicator pointer-events-none absolute top-1.5 left-1.5 w-[calc(33.333%-0.25rem)] h-[calc(100%-0.75rem)] rounded-2xl bg-emerald-700/10 dark:bg-goldWarm/15"></div>
+    <div class="relative max-w-md mx-auto grid grid-cols-4 h-16">
+      <div id="mobileNavIndicator" class="nav-indicator pointer-events-none absolute top-1.5 left-1.5 w-[calc(25%-0.1875rem)] h-[calc(100%-0.75rem)] rounded-2xl bg-emerald-700/10 dark:bg-goldWarm/15"></div>
 
       <button data-tab="today" class="mobile-nav-btn pressable relative z-10 min-h-[44px] flex flex-col items-center justify-center gap-1 text-emerald-700 dark:text-goldWarm font-semibold">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -535,6 +556,13 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
         </svg>
         <span class="text-[11px]">Today</span>
+      </button>
+
+      <button data-tab="hadith" class="mobile-nav-btn pressable relative z-10 min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <span class="text-[11px]">Hadis</span>
       </button>
 
       <button data-tab="qibla" class="mobile-nav-btn pressable relative z-10 min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium">

@@ -92,10 +92,11 @@ export function renderReflectionCard({ animate = false } = {}) {
     els.savedReflectionsCount.textContent = String((state.savedReflections || []).length);
   }
   if (els.savedReflectionsBtn) {
-    els.savedReflectionsBtn.classList.toggle('bg-emerald-700', viewingSaved);
-    els.savedReflectionsBtn.classList.toggle('text-white', viewingSaved);
-    els.savedReflectionsBtn.classList.toggle('dark:bg-goldWarm', viewingSaved);
-    els.savedReflectionsBtn.classList.toggle('dark:text-midnight', viewingSaved);
+    els.savedReflectionsBtn.classList.toggle('bg-goldWarm', viewingSaved);
+    els.savedReflectionsBtn.classList.toggle('text-midnight', viewingSaved);
+    els.savedReflectionsBtn.classList.toggle('border-goldWarm', viewingSaved);
+    els.savedReflectionsBtn.classList.toggle('bg-white/15', !viewingSaved);
+    els.savedReflectionsBtn.classList.toggle('text-white', !viewingSaved);
   }
 
   if (!item) {

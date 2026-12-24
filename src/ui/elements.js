@@ -31,9 +31,10 @@ export function cacheElements() {
     'installAppCard', 'installAppHint', 'installAppBtn',
     'prayerAlertToast', 'toastCard', 'toastTitle', 'toastMessage', 'dismissToastBtn',
     'mobileNavIndicator',
-    'tab-today', 'section-prayers', 'section-reflections', 'tab-qibla', 'tab-settings',
+    'page-dashboard', 'tab-today', 'section-prayers', 'tab-hadith', 'tab-qibla', 'tab-settings',
   ];
   ids.forEach(id => { els[id] = document.getElementById(id); });
   els.themeMeta = document.querySelector('meta[name="theme-color"]');
   els.mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+  els.desktopPageBtns = document.querySelectorAll('.desktop-page-btn');
 }

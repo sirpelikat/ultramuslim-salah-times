@@ -4,7 +4,7 @@ import { els } from './elements.js';
 import { animateTabPanelIn } from './motion.js';
 import { requestQiblaGpsLocation } from './qiblaView.js';
 
-const TAB_ORDER = ['today', 'qibla', 'settings'];
+const TAB_ORDER = ['today', 'hadith', 'qibla', 'settings'];
 
 export function applyTheme() {
   document.documentElement.classList.toggle('dark', state.darkMode);
@@ -47,6 +47,21 @@ export async function updateNotifStatusBadge() {
   badge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${cls}`;
 }
 
+function updateDesktopPageButtons(isHadithPage) {
+  if (!els.desktopPageBtns) return;
+  els.desktopPageBtns.forEach((btn) => {
+    const active = (btn.dataset.desktopPage === 'hadith') === isHadithPage;
+    btn.classList.toggle('bg-emerald-700', active);
+    btn.classList.toggle('dark:bg-goldWarm', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('dark:text-midnight', active);
+    btn.classList.toggle('shadow-sm', active);
+    btn.classList.toggle('text-slate-600', !active);
+    btn.classList.toggle('dark:text-slate-300', !active);
+    btn.classList.toggle('hover-surface', !active);
+  });
+}
+
 export function switchMobileTab(tabName) {
   const prevIdx = Math.max(0, TAB_ORDER.indexOf(state.activeMobileTab));
   const nextIdx = Math.max(0, TAB_ORDER.indexOf(tabName));
@@ -57,11 +72,29 @@ export function switchMobileTab(tabName) {
     requestQiblaGpsLocation();
   }
 
-  if (window.innerWidth >= 1024) return;
+  const isHadith = tabName === 'hadith';
 
+  if (window.innerWidth >= 1024) {
+    els['page-dashboard']?.classList.toggle('hidden', isHadith);
+    els['tab-hadith']?.classList.toggle('hidden', !isHadith);
+    if (!isHadith) {
+      els['tab-today'].classList.remove('hidden');
+      els['section-prayers'].classList.remove('hidden');
+      els['tab-qibla'].classList.remove('hidden');
+      els['tab-settings'].classList.remove('hidden');
+    }
+    updateDesktopPageButtons(isHadith);
+    if (changed) {
+      animateTabPanelIn(isHadith ? els['tab-hadith'] : els['page-dashboard'], isHadith ? 1 : -1);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  els['page-dashboard']?.classList.toggle('hidden', isHadith);
+  els['tab-hadith']?.classList.toggle('hidden', !isHadith);
   els['tab-today'].classList.toggle('hidden', tabName !== 'today');
   els['section-prayers'].classList.toggle('hidden', tabName !== 'today');
-  els['section-reflections']?.classList.toggle('hidden', tabName !== 'today');
   els['tab-qibla'].classList.toggle('hidden', tabName !== 'qibla');
   els['tab-settings'].classList.toggle('hidden', tabName !== 'settings');
 
@@ -70,7 +103,8 @@ export function switchMobileTab(tabName) {
     if (tabName === 'today') {
       animateTabPanelIn(els['tab-today'], dir);
       animateTabPanelIn(els['section-prayers'], dir);
-      animateTabPanelIn(els['section-reflections'], dir);
+    } else if (tabName === 'hadith') {
+      animateTabPanelIn(els['tab-hadith'], dir);
     } else if (tabName === 'qibla') {
       animateTabPanelIn(els['tab-qibla'], dir);
     } else if (tabName === 'settings') {
@@ -94,12 +128,17 @@ export function switchMobileTab(tabName) {
 }
 
 export function syncResponsiveVisibility() {
+  const isHadith = state.activeMobileTab === 'hadith';
   if (window.innerWidth >= 1024) {
-    els['tab-today'].classList.remove('hidden');
-    els['section-prayers'].classList.remove('hidden');
-    els['section-reflections']?.classList.remove('hidden');
-    els['tab-qibla'].classList.remove('hidden');
-    els['tab-settings'].classList.remove('hidden');
+    els['page-dashboard']?.classList.toggle('hidden', isHadith);
+    els['tab-hadith']?.classList.toggle('hidden', !isHadith);
+    if (!isHadith) {
+      els['tab-today'].classList.remove('hidden');
+      els['section-prayers'].classList.remove('hidden');
+      els['tab-qibla'].classList.remove('hidden');
+      els['tab-settings'].classList.remove('hidden');
+    }
+    updateDesktopPageButtons(isHadith);
   } else {
     switchMobileTab(state.activeMobileTab);
   }

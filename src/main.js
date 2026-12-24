@@ -304,9 +304,12 @@ function init() {
     else if (action === 'toggle-bell') togglePrayerBell(key);
   });
 
-  // Mobile bottom nav
+  // Mobile bottom nav & Desktop page switcher
   els.mobileNavBtns.forEach(btn => {
     btn.addEventListener('click', () => switchMobileTab(btn.dataset.tab));
+  });
+  els.desktopPageBtns?.forEach(btn => {
+    btn.addEventListener('click', () => switchMobileTab(btn.dataset.desktopPage));
   });
   window.addEventListener('resize', syncResponsiveVisibility);
 
